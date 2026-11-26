@@ -10,17 +10,12 @@ coverage](https://codecov.io/gh/Clement-LVD/parse.names/graph/badge.svg)](https:
 [![R-CMD-check](https://github.com/Clement-LVD/parse.names/actions/workflows/R-CMD-check.yaml/badge.svg)](https://github.com/Clement-LVD/parse.names/actions/workflows/R-CMD-check.yaml)
 <!-- badges: end -->
 
-parse.names provides tools to parse and normalize bibliographic author
+`parse.names` provides tools to parse and normalize bibliographic author
 names in R.
 
 It separates given names, surname particles, surname cores and suffixes,
-while identifying explicit and derived initials. It also provides
-normalized fields designed to facilitate name comparison across
-bibliographic sources.
-
-The package is designed for bibliographic data processing, where author
-names may differ in formatting, ordering, punctuation or level of
-detail.
+while identifying initials. It also provides normalized fields designed
+to facilitate name comparison across bibliographic sources.
 
 ## Installation
 
