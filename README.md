@@ -74,7 +74,7 @@ The parser handles, among other cases:
 
 - Explicit initials, such as “J. F.” or “J-F”.
 
-- Common suffixes, such as “Jr.” and “III”.
+- .Common suffixes, such as “Jr.” and “III”.
 
 **Name order.** Names containing commas are interpreted as
 surname-first.
