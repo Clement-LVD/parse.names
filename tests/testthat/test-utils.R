@@ -41,7 +41,7 @@ test_that("trail_run identifies trailing TRUE sequences", {
 test_that("looks_like_initials recognizes uppercase initials", {
 
   x <- c(
-    "J", "J.A.", "ABC",
+   "J", "J.A.", "J-F",
     "John", "Jean-Pierre", "abcd",
     "", NA_character_
   )

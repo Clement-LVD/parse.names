@@ -36,17 +36,14 @@
     return(out)
   }
 
-  z <- x[valid]
-
   out[valid] <- grepl(
     "^[[:upper:]]\\.?$|^[[:upper:]](?:[.-][[:upper:]]){1,2}\\.?$",
-    z,
+    x[valid],
     perl = TRUE
   )
 
   out
 }
-
 # Identify surname particles.
 
 .is_particle <- function(tok, particles, mode = "both") {
