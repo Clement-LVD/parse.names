@@ -38,15 +38,14 @@
 
   z <- x[valid]
 
-   out[valid] <- grepl(
-    "^[[:upper:]]{1,3}\\.?$|^[[:upper:]](?:[.-][[:upper:]]){1,2}\\.?$",
+  out[valid] <- grepl(
+    "^[[:upper:]]\\.?$|^[[:upper:]](?:[.-][[:upper:]]){1,2}\\.?$",
     z,
     perl = TRUE
   )
 
   out
 }
-
 
 # Identify surname particles.
 
