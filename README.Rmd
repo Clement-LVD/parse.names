@@ -16,36 +16,31 @@ knitr::opts_chunk$set(
 # parse.names
 
 <!-- badges: start -->
+[![Codecov test coverage](https://codecov.io/gh/Clement-LVD/parse.names/graph/badge.svg)](https://app.codecov.io/gh/Clement-LVD/parse.names)
+[![R-CMD-check](https://github.com/Clement-LVD/parse.names/actions/workflows/R-CMD-check.yaml/badge.svg)](https://github.com/Clement-LVD/parse.names/actions/workflows/R-CMD-check.yaml)
 <!-- badges: end -->
 
-The goal of parse.names is to ...
+parse.names provides tools to parse and normalize bibliographic author names in R.
+
+It separates given names, surname particles, surname cores and suffixes, while identifying explicit and derived initials. It also provides normalized fields designed to facilitate name comparison across bibliographic sources.
+
+The package is designed for bibliographic data processing, where author names may differ in formatting, ordering, punctuation or level of detail.
 
 ## Installation
 
-You can install the development version of parse.names from [GitHub](https://github.com/) with:
-
-``` r
+You can install the development version from GitHub:
+```{r, eval = FALSE}
 # install.packages("pak")
 pak::pak("Clement-LVD/parse.names")
 ```
 
-## Example
-
-This is a basic example which shows you how to solve a common problem:
-
-```{r example}
-library(parse.names)
-## basic example code
-```
-
-
 ## Parsing bibliographic author names
 
-`parse_names()` parses bibliographic author names into structured
-components. It handles different name orders, compound given names,
-surname particles, apostrophe prefixes, initials and suffixes.
+`parse_names()` converts a character vector of author names into a structured data frame.
 
 ```{r}
+library(parse.names)
+
 authors <- c(
   "Smith, John A.",
   "O'Connor, Patrick",
@@ -56,36 +51,53 @@ authors <- c(
 
 parsed <- parse_names(authors)
 
-parsed
+parsed[c(
+  "original",
+  "first",
+  "particle",
+  "last",
+  "first_initials"
+)]
 ```
 
-### Name order
+The parser handles, among other cases:
 
-Names containing commas are interpreted as surname-first:
+Comma-separated surname-first names, such as "Smith, John".
+
+Given-name-first names, such as "John Smith".
+
+Compound given names, such as "Jean-Pierre".
+
+Surname particles, such as "de la" or "van der".
+
+Apostrophe prefixes, such as "O'Connor".
+
+Explicit initials, such as "J. F." or "J-F".
+
+Common suffixes, such as "Jr." and "III".
+
+**Name order.** Names containing commas are interpreted as surname-first.
+
+For names without commas, the surname_first argument controls how components are assigned.
+
+"auto" (default): detects surname-first forms when the final token looks like an initial.
+
+"yes": interprets uncommaed names as surname-first.
+
+"no": interprets uncommaed names as given-name-first.
 
 ```{r}
-parse_names("Smith, John") 
-```
-
-For names without commas, the `surname_first` argument controls
-how the components are interpreted:
-
-- `"auto"` (default): detects surname-first forms when the final
-  token consists of initials.
-- `"yes"`: interprets names as surname-first.
-- `"no"`: interprets names as given-name-first.
-
-```{r}
-parse_names(
+results <- parse_names(
   c("WANG Y", "John Smith"),
   surname_first = "auto"
 )
+
+str(results)
 ```
 
-### Parsed and normalized fields
+The automatic mode is heuristic: ambiguous names may require an explicit choice.
 
-The returned data frame keeps the original name and separates
-the parsed components from their normalized representations.
+**Parsed and normalized fields.** The returned data frame preserves the original input and provides several complementary representations.
 
 | Columns | Description |
 |---|---|
@@ -100,15 +112,32 @@ the parsed components from their normalized representations.
 | `last_core_norm` | Normalized surname without its particle |
 | `particle_norm` | Normalized surname particle |
 | `*_norm` | Normalized values intended for comparison |
+ 
+Normalization standardizes case, accents, separators and punctuation to facilitate comparison. Original and parsed components remain available separately.
 
-For example, a surname containing a particle is represented
-separately:
+**Comparing name variants.** A useful feature for bibliographic data processing is the distinction between initials explicitly supplied by a source and initials derived from complete given names. For example, "Jean-François Martin" and "Martin, J-F" provide different levels of information but can be compared through their normalized initials.
 
-- `particle`: `"de la"`
-- `last`: `"Fontaine"`
-- `last_norm`: `"de la fontaine"`
-- `last_core_norm`: `"fontaine"`
+```{r}
+variants <- c(
+  "Jean-François Martin",
+  "Martin, J-F"
+)
 
-Normalization standardizes accents, case, separators and
-punctuation for comparison purposes, while the original and
-parsed components retain their source information.
+parsed_variants <- parse_names(variants)
+
+str(parsed_variants)
+```
+
+This distinction is useful when comparing author records from databases that do not consistently provide complete given names.
+
+Surname particles
+
+Surname particles are kept separate from the surname core.
+
+```{r}
+parsed_particle <- parse_names("de la Fontaine, Jean-Pierre")
+
+str(parsed_particle)
+``` 
+
+This representation makes it possible to compare surnames either with or without their particles, depending on the matching strategy.
