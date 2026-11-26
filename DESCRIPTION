@@ -1,0 +1,12 @@
+Package: parse.names
+Title: Parse Authors Names
+Version: 0.0.0.9000
+Authors@R: 
+    person("Clément", "Laverdet", , "clementlvd@gmail.com", role = c("aut", "cre"))
+Description: Authors names parsing, e.g., from OpenAlex or other bibliographic database.
+License: MIT + file LICENSE
+Config/roxygen2/version: 8.1.0
+Encoding: UTF-8
+Roxygen: list(markdown = TRUE)
+Suggests:
+    testthat (>= 3.0.0)
