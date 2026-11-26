@@ -7,6 +7,7 @@
 
 [![Codecov test
 coverage](https://codecov.io/gh/Clement-LVD/parse.names/graph/badge.svg)](https://app.codecov.io/gh/Clement-LVD/parse.names)
+
 [![R-CMD-check](https://github.com/Clement-LVD/parse.names/actions/workflows/R-CMD-check.yaml/badge.svg)](https://github.com/Clement-LVD/parse.names/actions/workflows/R-CMD-check.yaml)
 <!-- badges: end -->
 
@@ -61,19 +62,19 @@ parsed[c(
 
 The parser handles, among other cases:
 
-Comma-separated surname-first names, such as “Smith, John”.
+- Comma-separated surname-first names, such as “Smith, John”.
 
-Given-name-first names, such as “John Smith”.
+- Given-name-first names, such as “John Smith”.
 
-Compound given names, such as “Jean-Pierre”.
+- Compound given names, such as “Jean-Pierre”.
 
-Surname particles, such as “de la” or “van der”.
+- Surname particles, such as “de la” or “van der”.
 
-Apostrophe prefixes, such as “O’Connor”.
+- Apostrophe prefixes, such as “O’Connor”.
 
-Explicit initials, such as “J. F.” or “J-F”.
+- Explicit initials, such as “J. F.” or “J-F”.
 
-Common suffixes, such as “Jr.” and “III”.
+- Common suffixes, such as “Jr.” and “III”.
 
 **Name order.** Names containing commas are interpreted as
 surname-first.
