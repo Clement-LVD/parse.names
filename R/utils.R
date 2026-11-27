@@ -25,7 +25,7 @@
 }
 
 
-# Detect tokens consisting of one to three uppercase letters.
+# Detect tokens consisting of explicit initials.
 .looks_like_initials <- function(x) {
 
   out <- rep(FALSE, length(x))
@@ -36,27 +36,32 @@
     return(out)
   }
 
+  z <- x[valid]
+
   out[valid] <- grepl(
-    "^[[:upper:]]\\.?$|^[[:upper:]](?:[.-][[:upper:]]){1,2}\\.?$",
-    x[valid],
+    "^[[:upper:]]\\.?$|^[[:upper:]]{2}$|^[[:upper:]](?:[.-][[:upper:]]){1,2}\\.?$",
+    z,
     perl = TRUE
   )
 
   out
 }
-# Identify surname particles.
 
+# Identify surname particles.
 .is_particle <- function(tok, particles, mode = "both") {
 
   listed <- tolower(tok) %in% particles
-  lowercase <- grepl("^[[:lower:]]", tok)
-  apostrophe_prefix <- grepl("^[[:alpha:]]'$", tok)
+
+  apostrophe_prefix <- grepl(
+    "^[[:alpha:]]+'$",
+    tok
+  )
 
   switch(
     mode,
     list = listed | apostrophe_prefix,
-    lowercase = lowercase | apostrophe_prefix,
-    both = listed | lowercase | apostrophe_prefix
+    lowercase = grepl("^[[:lower:]]", tok) | apostrophe_prefix,
+    both = listed | apostrophe_prefix
   )
 }
 

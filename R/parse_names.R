@@ -370,8 +370,8 @@
 #'     \item{last_norm}{Normalized complete surname,
 #'       including the particle when present.}
 #'
-#'     \item{last_core_norm}{Normalized surname core,
-#'       excluding the particle.}
+#'     \item{last_core_norm}{Normalized surname core, 
+#'         excluding recognized particles and apostrophe prefixes.}
 #'
 #'     \item{particle_norm}{Normalized surname particle.}
 #'   }

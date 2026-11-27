@@ -1,3 +1,119 @@
+# test EXPLICATIFS :
+
+test_that("parse_names separates given names and surname components", {
+
+  x <- c(
+    "van der Berg, Jan",
+    "de la Cruz, Ana",
+    "Jean-Pierre de La Fontaine"
+  )
+
+  out <- parse_names(x)
+
+  # Surname particles are separated from the surname core.
+  expect_equal(
+    out$particle,
+    c("van der", "de la", "de La")
+  )
+
+  expect_equal(
+    out$last,
+    c("Berg", "Cruz", "Fontaine")
+  )
+
+  # Given names and compound given names are preserved.
+  expect_equal(
+    out$first,
+    c("Jan", "Ana", "Jean-Pierre")
+  )
+})
+
+
+test_that("parse_names recognizes apostrophe prefixes", {
+
+  x <- c(
+    "O'Brian, John",
+    "Brian, John",
+    "D'Arcy, William",
+    "Arcy, William"
+  )
+
+  out <- parse_names(x)
+
+  expect_equal(
+    out$particle,
+    c("O'", NA_character_, "D'", NA_character_)
+  )
+
+  expect_equal(
+    out$last,
+    c("Brian", "Brian", "Arcy", "Arcy")
+  )
+
+  # The surname core normalization ignores recognized prefixes.
+  expect_equal(
+    out$last_core_norm,
+    c("brian", "brian", "arcy", "arcy")
+  )
+})
+
+
+test_that("parse_names distinguishes explicit and derived initials", {
+
+  x <- c(
+    "Smith, J.A.",
+    "Smith, JA",
+    "Smith, John A.",
+    "Smith, Jean-Pierre"
+  )
+
+  out <- parse_names(x)
+
+  # Explicit initials are extracted from the input.
+  expect_equal(
+    out$first_initials_explicit,
+    c("J A", "J A", "A", NA_character_)
+  )
+
+  # Derived initials come from complete given names.
+  expect_equal(
+    out$first_initials_derived,
+    c(NA_character_, NA_character_, "J", "J P")
+  )
+
+  # The first complete given name is retained separately.
+  expect_equal(
+    out$first_name,
+    c(NA_character_, NA_character_, "John", "Jean-Pierre")
+  )
+})
+
+
+test_that("parse_names provides distinct surname normalizations", {
+
+  x <- c(
+    "O'Connor, Patrick",
+    "Connor, Patrick",
+    "van der Berg, Jan",
+    "Berg, Jan"
+  )
+
+  out <- parse_names(x)
+
+  # Strict normalization preserves surname particles.
+  expect_equal(
+    out$last_norm,
+    c("o connor", "connor", "van der berg", "berg")
+  )
+
+  # Core normalization ignores recognized particles.
+  expect_equal(
+    out$last_core_norm,
+    c("connor", "connor", "berg", "berg")
+  )
+})
+
+# autres tests classiques
 test_that("parse_names preserves input length and missing values", {
 
   x <- c(
@@ -66,6 +182,7 @@ test_that("initial detection distinguishes initials from uppercase names", {
     "J.",
     "J-F",
     "J.A.",
+    "JA",
     "LEE",
     "WANG",
     "Jean-Pierre"
@@ -73,10 +190,9 @@ test_that("initial detection distinguishes initials from uppercase names", {
 
   expect_identical(
     .looks_like_initials(x),
-    c(TRUE, TRUE, TRUE, TRUE, FALSE, FALSE, FALSE)
+    c(TRUE, TRUE, TRUE, TRUE, TRUE, FALSE, FALSE, FALSE)
   )
 })
-
 
 test_that("compound given names produce multiple derived initials", {
 
