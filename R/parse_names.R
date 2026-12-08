@@ -46,6 +46,51 @@
 }
 
 
+# last name normalization :
+.normalize_surname <- function(last, particle) {
+
+  last_core <- .normalize_name(last)
+  particle_norm <- .normalize_name(particle)
+
+  has_particle <- !is.na(particle_norm) & nzchar(particle_norm)
+  has_last <- !is.na(last_core) & nzchar(last_core)
+
+  last_norm <- last_core
+  has_both <- has_particle & has_last
+
+  last_norm[has_both] <- paste(
+    particle_norm[has_both],
+    last_core[has_both]
+  )
+
+  last_norm[has_particle & !has_last] <-
+    particle_norm[has_particle & !has_last]
+
+  list(
+    last_norm = last_norm,
+    last_core_norm = last_core,
+    particle_norm = particle_norm
+  )
+}
+
+
+# extracting particles' initials
+.particle_initials <- function(particle) {
+
+  out <- gsub(
+    "(^|[[:space:]-])([[:alpha:]])[[:alpha:]]*",
+    "\\1\\2",
+    particle,
+    perl = TRUE
+  )
+
+  out <- gsub("'", "", out, fixed = TRUE)
+  out <- gsub("-", " ", out, fixed = TRUE)
+
+  trimws(out)
+}
+
+
 #' Parse bibliographic personal names
 #'
 #' Parses bibliographic author names into given names, surname
@@ -183,6 +228,7 @@ parse_names <- function(
   particles = .particles
 ) {
 
+  # Validate arguments.
   if (!is.character(x)) {
     stop("`x` must be a character vector.", call. = FALSE)
   }
@@ -192,158 +238,104 @@ parse_names <- function(
     c("auto", "yes", "no")
   )
 
-  original <- x
-  cleaned <- .clean_names(x)
+    # Initialize output.
+  output_cols <- c(
+    "first", "last", "particle", "suffix", "type",
+    "first_name", "first_initials", "complete_initials",
+    "first_initials_explicit", "first_initials_derived",
+    "first_initials_explicit_norm", "first_initials_derived_norm",
+    "particle_initials", "first_norm", "initials_norm",
+    "complete_initials_norm", "particle_initials_norm",
+    "last_norm", "last_core_norm", "particle_norm"
+  )
 
   n <- length(x)
 
-  # Initialize output columns.
   out <- data.frame(
-    original = original,
-    first = rep(NA_character_, n),
-    last = rep(NA_character_, n),
-    particle = rep(NA_character_, n),
-    suffix = rep(NA_character_, n),
-    type = rep(NA_character_, n),
-    first_name = rep(NA_character_, n),
-    first_initials = rep(NA_character_, n),
-    complete_initials = rep(NA_character_, n), # including composed names, e.g., "Jean-Pierre" for "J P"
-    first_initials_explicit = rep(NA_character_, n),
-    first_initials_derived = rep(NA_character_, n),
-    first_initials_explicit_norm = rep(NA_character_, n),
-    first_initials_derived_norm = rep(NA_character_, n),
-    particle_initials = rep(NA_character_, n),
-    first_norm = rep(NA_character_, n),
-    initials_norm = rep(NA_character_, n),
-    complete_initials_norm = rep(NA_character_, n), #complete initials normalized, e.g., "Jean-Pierre" for "J P"
-    particle_initials_norm = rep(NA_character_, n),
-    last_norm = rep(NA_character_, n),
-    last_core_norm = rep(NA_character_, n),
-    particle_norm = rep(NA_character_, n),
+    original = unname(x),
     stringsAsFactors = FALSE
-  )
-names(out$original) <- names(x)
+  ) 
+
+  for (nm in output_cols) {
+    out[[nm]] <- rep(NA_character_, n)
+  }
+
   if (!n) {
     return(out)
   }
 
-   valid <- !is.na(cleaned) & nzchar(cleaned)
+  # Clean names and identify valid entries.
+  cleaned <- .clean_names(x)
+  valid <- !is.na(cleaned) & nzchar(cleaned)
 
-  if (any(valid)) {
-
-    # Parse each distinct cleaned name only once.
-    p <- unique(cleaned[valid])
-
-    # Map original rows to their distinct parsed names.
-    row_index <- match(cleaned[valid], p)
-
-    hc <- grepl(",", p, fixed = TRUE)
-
-    parsed <- .parse_persons(
-      p,
-      hc,
-      surname_first,
-      particles
-    )
-
-    derived <- .derive(
-      nodot = parsed$given_tokens,
-      grp = parsed$given_groups,
-      np = length(p)
-    )
-
-    # Restore parsed components to the original rows.
-    first <- parsed$first[row_index]
-    last <- parsed$last[row_index]
-    particle <- parsed$particle[row_index]
-    suffix <- parsed$suffix[row_index]
-
-    first_name <- derived$first_name[row_index]
-    first_initials <- derived$first_initials[row_index]
-    first_initials_explicit <- derived$first_initials_explicit[row_index]
-    first_initials_derived <- derived$first_initials_derived[row_index]
-    complete_initials <- derived$complete_initials[row_index] 
-
-    # Fill parsed components.
-    out$first[valid] <- first
-    out$last[valid] <- last
-    out$particle[valid] <- particle
-    out$suffix[valid] <- suffix
-
-    out$type[valid] <- "person"
-
-    out$first_name[valid] <- first_name
-    out$first_initials[valid] <- first_initials
-    out$first_initials_explicit[valid] <- first_initials_explicit
-    out$first_initials_derived[valid] <- first_initials_derived
-    out$complete_initials[valid] <- complete_initials
-    # Normalize given-name components.
-    out$first_norm[valid] <- .normalize_name(first)
-
-    out$initials_norm[valid] <- .normalize_name(first_initials)
-    out$complete_initials_norm[valid] <- .normalize_name(complete_initials)
-    out$first_initials_explicit_norm[valid] <- .normalize_name(first_initials_explicit)
-
-    out$first_initials_derived_norm[valid] <- .normalize_name(first_initials_derived)
-
-    # Normalize surname components separately.
-    last_core_norm <- .normalize_name(last)
-    particle_norm <- .normalize_name(particle)
-
-    out$last_core_norm[valid] <- last_core_norm
-    out$particle_norm[valid] <- particle_norm
-
-    # Reconstruct the complete normalized surname.
-    has_particle <- !is.na(particle_norm) &
-      nzchar(particle_norm)
-
-    has_last <- !is.na(last_core_norm) &
-      nzchar(last_core_norm)
-
-    last_norm <- last_core_norm
-
-    has_both <- has_particle & has_last
-
-    last_norm[has_both] <- paste(
-      particle_norm[has_both],
-      last_core_norm[has_both]
-    )
-
-    only_particle <- has_particle & !has_last
-
-    last_norm[only_particle] <- particle_norm[only_particle]
-
-    out$last_norm[valid] <- last_norm
-
-    # Extract initials from surname particles.
-    particle_initials <- gsub(
-      "(^|[[:space:]-])([[:alpha:]])[[:alpha:]]*",
-      "\\1\\2",
-      particle,
-      perl = TRUE
-    )
-
-    particle_initials <- gsub(
-      "'",
-      "",
-      particle_initials,
-      fixed = TRUE
-    )
-
-    particle_initials <- gsub(
-      "-",
-      " ",
-      particle_initials,
-      fixed = TRUE
-    )
-
-    particle_initials <- trimws(particle_initials)
-
-    out$particle_initials[valid] <- particle_initials
-
-    out$particle_initials_norm[valid] <-
-      .normalize_name(particle_initials)
+  if (!any(valid)) {
+    return(out)
   }
 
+  # Parse distinct names only once.
+  unique_names <- unique(cleaned[valid])
+  row_index <- match(cleaned[valid], unique_names)
+
+  parsed <- .parse_persons(
+    unique_names,
+    hc = grepl(",", unique_names, fixed = TRUE),
+    surname_first = surname_first,
+    particles = particles
+  )
+
+  # Derive given-name fields.
+  derived <- .derive(
+    nodot = parsed$given_tokens,
+    grp = parsed$given_groups,
+    np = length(unique_names)
+  )
+
+  # Restore original rows.
+  take <- function(z) z[row_index]
+
+  values <- list(
+    first = take(parsed$first),
+    last = take(parsed$last),
+    particle = take(parsed$particle),
+    suffix = take(parsed$suffix),
+    type = rep("person", sum(valid)),
+    first_name = take(derived$first_name),
+    first_initials = take(derived$first_initials),
+    complete_initials = take(derived$complete_initials),
+    first_initials_explicit = take(derived$first_initials_explicit),
+    first_initials_derived = take(derived$first_initials_derived)
+  )
+
+  # Normalize given-name fields.
+  values$first_norm <- .normalize_name(values$first)
+  values$initials_norm <- .normalize_name(values$first_initials)
+  values$complete_initials_norm <-
+    .normalize_name(values$complete_initials)
+
+  values$first_initials_explicit_norm <-
+    .normalize_name(values$first_initials_explicit)
+
+  values$first_initials_derived_norm <-
+    .normalize_name(values$first_initials_derived)
+
+  # Normalize surname fields.
+  surname <- .normalize_surname(
+    values$last,
+    values$particle
+  )
+
+  values$last_norm <- surname$last_norm
+  values$last_core_norm <- surname$last_core_norm
+  values$particle_norm <- surname$particle_norm
+
+  # Derive particle initials.
+  values$particle_initials <- .particle_initials(values$particle)
+
+  values$particle_initials_norm <-
+    .normalize_name(values$particle_initials)
+
+  # Fill output.
+  out[valid, names(values)] <- values
+  
   out
 }
