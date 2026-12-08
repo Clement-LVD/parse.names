@@ -214,3 +214,23 @@ str(parsed_particle)
 
 This representation makes it possible to compare surnames either with or
 without their particles, depending on the matching strategy.
+
+## Parsing rules
+
+### Name parsing rules
+
+| Situation | Input | `first` | `particle` | `last` | Rule |
+|----|----|----|----|----|----|
+| Comma-separated | `Smith, John A.` | `John A` | `NA` | `Smith` | A comma always indicates surname-first order. |
+| Comma-separated with particles | `de la Fontaine, Jean` | `Jean` | `de la` | `Fontaine` | Leading particles are extracted from the surname field. |
+| Automatic, given-first | `John Smith` | `John` | `NA` | `Smith` | Without a comma, given-first is the default. |
+| Automatic, surname-first | `Smith J P` | `J P` | `NA` | `Smith` | Explicit final initials trigger surname-first detection. |
+| Forced surname-first | `Wang John` | `John` | `NA` | `Wang` | With `surname_first = "yes"`, the final token is assigned to the given name when no final initials are present. |
+| Forced given-first | `Smith J` | `Smith` | `NA` | `J` | With `surname_first = "no"`, final initials do not trigger surname-first detection. |
+| Given-first with particles | `Jean van der Berg` | `Jean` | `van der` | `Berg` | The first particle after the given name marks the beginning of the surname; consecutive leading particles are grouped together. |
+| Apostrophe prefix | `O'Connor, Patrick` | `Patrick` | `O'` | `Connor` | Apostrophe prefixes are treated as surname particles. |
+| Suffix | `Smith, John Jr.` / `Smith Jr., John` | `John` | `NA` | `Smith` | Suffixes are checked at the end of the given-name field first, then at the end of the surname field. |
+
+Particle recognition is case-insensitive and also considers lowercase
+tokens as potential particles. Only particles at the beginning of the
+surname are extracted.
