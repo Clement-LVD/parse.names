@@ -55,7 +55,7 @@ parsed[c(
 #>                      original       first particle     last first_initials
 #> 1              Smith, John A.      John A     <NA>    Smith            J A
 #> 2           O'Connor, Patrick     Patrick       O'   Connor              P
-#> 3 de la Fontaine, Jean-Pierre Jean-Pierre    de la Fontaine            J P
+#> 3 de la Fontaine, Jean-Pierre Jean-Pierre    de la Fontaine              J
 #> 4                      WANG Y           Y     <NA>     WANG              Y
 #> 5               Martin, J. F.         J F     <NA>   Martin            J F
 ```
@@ -96,7 +96,7 @@ results <- parse_names(
 )
 
 str(results)
-#> 'data.frame':    2 obs. of  19 variables:
+#> 'data.frame':    2 obs. of  21 variables:
 #>  $ original                    : chr  "WANG Y" "John Smith"
 #>  $ first                       : chr  "Y" "John"
 #>  $ last                        : chr  "WANG" "Smith"
@@ -105,6 +105,7 @@ str(results)
 #>  $ type                        : chr  "person" "person"
 #>  $ first_name                  : chr  NA "John"
 #>  $ first_initials              : chr  "Y" "J"
+#>  $ complete_initials           : chr  "Y" "J"
 #>  $ first_initials_explicit     : chr  "Y" NA
 #>  $ first_initials_derived      : chr  NA "J"
 #>  $ first_initials_explicit_norm: chr  "y" NA
@@ -112,6 +113,7 @@ str(results)
 #>  $ particle_initials           : chr  NA NA
 #>  $ first_norm                  : chr  "y" "john"
 #>  $ initials_norm               : chr  "y" "j"
+#>  $ complete_initials_norm      : chr  "y" "j"
 #>  $ particle_initials_norm      : chr  NA NA
 #>  $ last_norm                   : chr  "wang" "smith"
 #>  $ last_core_norm              : chr  "wang" "smith"
@@ -157,7 +159,7 @@ variants <- c(
 parsed_variants <- parse_names(variants)
 
 str(parsed_variants)
-#> 'data.frame':    2 obs. of  19 variables:
+#> 'data.frame':    2 obs. of  21 variables:
 #>  $ original                    : chr  "Jean-François Martin" "Martin, J-F"
 #>  $ first                       : chr  "Jean-François" "J-F"
 #>  $ last                        : chr  "Martin" "Martin"
@@ -165,14 +167,16 @@ str(parsed_variants)
 #>  $ suffix                      : chr  NA NA
 #>  $ type                        : chr  "person" "person"
 #>  $ first_name                  : chr  "Jean-François" NA
-#>  $ first_initials              : chr  "J F" "J F"
+#>  $ first_initials              : chr  "J" "J F"
+#>  $ complete_initials           : chr  "J F" "J F"
 #>  $ first_initials_explicit     : chr  NA "J F"
-#>  $ first_initials_derived      : chr  "J F" NA
+#>  $ first_initials_derived      : chr  "J" NA
 #>  $ first_initials_explicit_norm: chr  NA "j f"
-#>  $ first_initials_derived_norm : chr  "j f" NA
+#>  $ first_initials_derived_norm : chr  "j" NA
 #>  $ particle_initials           : chr  NA NA
 #>  $ first_norm                  : chr  "jean francois" "j f"
-#>  $ initials_norm               : chr  "j f" "j f"
+#>  $ initials_norm               : chr  "j" "j f"
+#>  $ complete_initials_norm      : chr  "j f" "j f"
 #>  $ particle_initials_norm      : chr  NA NA
 #>  $ last_norm                   : chr  "martin" "martin"
 #>  $ last_core_norm              : chr  "martin" "martin"
@@ -190,7 +194,7 @@ Surname particles are kept separate from the surname core.
 parsed_particle <- parse_names("de la Fontaine, Jean-Pierre")
 
 str(parsed_particle)
-#> 'data.frame':    1 obs. of  19 variables:
+#> 'data.frame':    1 obs. of  21 variables:
 #>  $ original                    : chr "de la Fontaine, Jean-Pierre"
 #>  $ first                       : chr "Jean-Pierre"
 #>  $ last                        : chr "Fontaine"
@@ -198,14 +202,16 @@ str(parsed_particle)
 #>  $ suffix                      : chr NA
 #>  $ type                        : chr "person"
 #>  $ first_name                  : chr "Jean-Pierre"
-#>  $ first_initials              : chr "J P"
+#>  $ first_initials              : chr "J"
+#>  $ complete_initials           : chr "J P"
 #>  $ first_initials_explicit     : chr NA
-#>  $ first_initials_derived      : chr "J P"
+#>  $ first_initials_derived      : chr "J"
 #>  $ first_initials_explicit_norm: chr NA
-#>  $ first_initials_derived_norm : chr "j p"
+#>  $ first_initials_derived_norm : chr "j"
 #>  $ particle_initials           : chr "d l"
 #>  $ first_norm                  : chr "jean pierre"
-#>  $ initials_norm               : chr "j p"
+#>  $ initials_norm               : chr "j"
+#>  $ complete_initials_norm      : chr "j p"
 #>  $ particle_initials_norm      : chr "d l"
 #>  $ last_norm                   : chr "de la fontaine"
 #>  $ last_core_norm              : chr "fontaine"
@@ -234,3 +240,23 @@ without their particles, depending on the matching strategy.
 Particle recognition is case-insensitive and also considers lowercase
 tokens as potential particles. Only particles at the beginning of the
 surname are extracted.
+
+### Limitations and ambiguous cases
+
+Some names cannot be parsed reliably from their written form alone.
+
+- **Given names mistaken for particles.** Lowercase tokens are
+  considered potential surname particles. As a result, given names such
+  as “Le” (unnacentued form of `Lé`) may be misinterpreted as particles
+  if there are surounded by text (e.g. `C. Le Tran`). This given name
+  will be interpreted as a first name when it’s the first token, e.g.,
+  `Le Tran`.
+
+- **Particles used as separators.** In given-first names, the first
+  recognized particle after the first token marks the beginning of the
+  surname. For example, `Lucia Olivera de Pereira` is parsed as
+  `first = "Lucia Olivera"`, `particle = "de"`, `last = "Pereira"`. This
+  may incorrectly assign part of a compound given name to the given-name
+  field. The parser deliberately uses this rule because distinguishing a
+  surname particle from a particle occurring within a given name is not
+  always possible from the string alone.

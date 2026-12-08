@@ -157,3 +157,21 @@ This representation makes it possible to compare surnames either with or without
 | Suffix | `Smith, John Jr.` / `Smith Jr., John` | `John` | `NA` | `Smith` | Suffixes are checked at the end of the given-name field first, then at the end of the surname field. |
 
 Particle recognition is case-insensitive and also considers lowercase tokens as potential particles. Only particles at the beginning of the surname are extracted.
+
+### Limitations and ambiguous cases
+
+Some names cannot be parsed reliably from their written form alone.
+
+- **Given names mistaken for particles.** Lowercase tokens are considered
+  potential surname particles. As a result, given names such as "Le" (unnacentued form of `Lé`) may
+  be misinterpreted as particles if there are surounded by text (e.g. `C. Le Tran`). This given name will be interpreted as a first name when it's the first token, e.g., `Le Tran`. 
+   
+
+- **Particles used as separators.** In given-first names, the first
+  recognized particle after the first token marks the beginning of the
+  surname. For example, `Lucia Olivera de Pereira` is parsed as
+  `first = "Lucia Olivera"`, `particle = "de"`, `last = "Pereira"`.
+  This may incorrectly assign part of a compound given name to the
+  given-name field. The parser deliberately uses this rule because
+  distinguishing a surname particle from a particle occurring within
+  a given name is not always possible from the string alone.
