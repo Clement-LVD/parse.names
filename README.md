@@ -247,7 +247,7 @@ Some names cannot be parsed reliably from their written form alone.
 
 - **Given names mistaken for particles.** Lowercase tokens are
   considered potential surname particles. As a result, given names such
-  as “Le” (unnacentued form of `Lé`) may be misinterpreted as particles
+  as “Le” (unaccented form of `Lé`) may be misinterpreted as particles
   if there are surounded by text (e.g. `C. Le Tran`). This given name
   will be interpreted as a first name when it’s the first token, e.g.,
   `Le Tran`.
