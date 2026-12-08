@@ -1,5 +1,6 @@
 #helper
-# Extract initials from hyphen-separated name components.
+
+# Extract all initials from hyphen-separated name components.
 .letters_of <- function(x) {
 
   parts <- strsplit(
@@ -18,7 +19,14 @@
     USE.NAMES = FALSE
   )
 }
-# Derive first names and initials from parsed given-name tokens.
+
+
+# Extract one initial per given-name token.
+.first_letters_of <- function(x) {
+  substring(x, 1L, 1L)
+}
+
+
 # Derive first names and initials from parsed given-name tokens.
 .derive <- function(nodot, grp, np) {
 
@@ -49,27 +57,44 @@
     )
   }
 
-  # Derived initials: "Jean-Pierre" -> "J P".
+  # Conventional initials: one per given-name token.
   derived <- rep(NA_character_, length(nodot))
 
   if (any(is_full)) {
-    derived[is_full] <- .letters_of(nodot[is_full])
+    derived[is_full] <- .first_letters_of(nodot[is_full])
   }
 
-  # Combine explicit and derived initials in token order.
+  # Complete initials: one per component, including hyphenated names.
+  complete_derived <- rep(NA_character_, length(nodot))
+
+  if (any(is_full)) {
+    complete_derived[is_full] <- .letters_of(nodot[is_full])
+  }
+
+  # Combine initials in their original token order.
   combined <- derived
   combined[is_initial] <- explicit[is_initial]
 
+  complete_combined <- complete_derived
+  complete_combined[is_initial] <- explicit[is_initial]
+
   list(
     first_name = first_name,
+
     first_initials = .collapse(
       combined, grp, rep(TRUE, length(grp)), np
     ),
+
     first_initials_explicit = .collapse(
       explicit, grp, is_initial, np
     ),
+
     first_initials_derived = .collapse(
       derived, grp, is_full, np
+    ),
+
+    complete_initials = .collapse(
+      complete_combined, grp, rep(TRUE, length(grp)), np
     )
   )
 }

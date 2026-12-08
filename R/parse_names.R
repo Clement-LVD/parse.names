@@ -340,15 +340,15 @@
 #'     \item{first_name}{First complete given name found.
 #'       Missing when no complete given name is available.}
 #'
-#'     \item{first_initials}{Combined given-name initials,
-#'       including explicit initials and initials derived
-#'       from complete given names.}
+#'     \item{first_initials}{Conventional given-name initials,
+#'       with one initial per given-name token.}
 #'
 #'     \item{first_initials_explicit}{Initials explicitly
 #'       present in the input.}
 #'
-#'     \item{first_initials_derived}{Initials derived from
-#'       complete given names.}
+#'     \item{first_initials_derived}{Conventional initials
+#'       derived from complete given names, with one initial
+#'       per token.}
 #'
 #'     \item{first_initials_explicit_norm}{Normalized form
 #'       of the explicit given-name initials.}
@@ -363,6 +363,12 @@
 #'
 #'     \item{initials_norm}{Normalized combined given-name
 #'       initials.}
+#'     \item{complete_initials}{All initials derived from the
+#'       given names, including every component of hyphenated
+#'       given names and explicit initials.}
+#'
+#'     \item{complete_initials_norm}{Normalized form of
+#'       complete given-name initials.}
 #'
 #'     \item{particle_initials_norm}{Normalized surname
 #'       particle initials.}
@@ -436,6 +442,7 @@ parse_names <- function(
     type = rep(NA_character_, n),
     first_name = rep(NA_character_, n),
     first_initials = rep(NA_character_, n),
+    complete_initials = rep(NA_character_, n), # including composed names, e.g., "Jean-Pierre" for "J P"
     first_initials_explicit = rep(NA_character_, n),
     first_initials_derived = rep(NA_character_, n),
     first_initials_explicit_norm = rep(NA_character_, n),
@@ -443,6 +450,7 @@ parse_names <- function(
     particle_initials = rep(NA_character_, n),
     first_norm = rep(NA_character_, n),
     initials_norm = rep(NA_character_, n),
+    complete_initials_norm = rep(NA_character_, n), #complete initials normalized, e.g., "Jean-Pierre" for "J P"
     particle_initials_norm = rep(NA_character_, n),
     last_norm = rep(NA_character_, n),
     last_core_norm = rep(NA_character_, n),
@@ -487,10 +495,9 @@ names(out$original) <- names(x)
 
     first_name <- derived$first_name[row_index]
     first_initials <- derived$first_initials[row_index]
-    first_initials_explicit <-
-      derived$first_initials_explicit[row_index]
-    first_initials_derived <-
-      derived$first_initials_derived[row_index]
+    first_initials_explicit <- derived$first_initials_explicit[row_index]
+    first_initials_derived <- derived$first_initials_derived[row_index]
+    complete_initials <- derived$complete_initials[row_index] 
 
     # Fill parsed components.
     out$first[valid] <- first
@@ -502,22 +509,17 @@ names(out$original) <- names(x)
 
     out$first_name[valid] <- first_name
     out$first_initials[valid] <- first_initials
-    out$first_initials_explicit[valid] <-
-      first_initials_explicit
-    out$first_initials_derived[valid] <-
-      first_initials_derived
-
+    out$first_initials_explicit[valid] <- first_initials_explicit
+    out$first_initials_derived[valid] <- first_initials_derived
+    out$complete_initials[valid] <- complete_initials
     # Normalize given-name components.
     out$first_norm[valid] <- .normalize_name(first)
 
-    out$initials_norm[valid] <-
-      .normalize_name(first_initials)
+    out$initials_norm[valid] <- .normalize_name(first_initials)
+    out$complete_initials_norm[valid] <- .normalize_name(complete_initials)
+    out$first_initials_explicit_norm[valid] <- .normalize_name(first_initials_explicit)
 
-    out$first_initials_explicit_norm[valid] <-
-      .normalize_name(first_initials_explicit)
-
-    out$first_initials_derived_norm[valid] <-
-      .normalize_name(first_initials_derived)
+    out$first_initials_derived_norm[valid] <- .normalize_name(first_initials_derived)
 
     # Normalize surname components separately.
     last_core_norm <- .normalize_name(last)

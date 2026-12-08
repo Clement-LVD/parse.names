@@ -75,11 +75,15 @@ test_that("parse_names distinguishes explicit and derived initials", {
     c("J A", "J A", "A", NA_character_)
   )
 
-  # Derived initials come from complete given names.
-  expect_equal(
-    out$first_initials_derived,
-    c(NA_character_, NA_character_, "J", "J P")
-  )
+expect_equal(
+  out$first_initials_derived,
+  c(NA_character_, NA_character_, "J", "J")
+)
+
+expect_equal(
+  out$complete_initials,
+  c("J A", "J A", "J A", "J P")
+)
 
   # The first complete given name is retained separately.
   expect_equal(
@@ -194,16 +198,33 @@ test_that("initial detection distinguishes initials from uppercase names", {
   )
 })
 
-test_that("compound given names produce multiple derived initials", {
+test_that("compound given names distinguish conventional and complete initials", {
 
   out <- parse_names(c(
     "Dupont, Jean-Pierre",
-    "Martin, Anne-Marie"
+    "Martin, Anne-Marie",
+    "Durand, Jean-Pierre René",
+    "Martin, Jean-Pierre-René-Paul"
   ))
 
-  expect_equal(out$first_initials_derived[1], "J P")
-  expect_equal(out$first_initials_derived[2], "A M")
+  # One conventional initial per given name.
+  expect_equal(
+    out$first_initials_derived,
+    c("J", "A", "J R", "J")
+  )
+
+  # All component initials are retained.
+  expect_equal(
+    out$complete_initials,
+    c("J P", "A M", "J P R", "J P R P")
+  )
+
+  expect_equal(
+    out$complete_initials_norm,
+    c("j p", "a m", "j p r", "j p r p")
+  )
 })
+
 test_that("parsing handles distinct names only once and restores duplicates", {
 
   x <- c(
