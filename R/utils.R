@@ -57,12 +57,12 @@
     tok
   )
 
-  switch(
-    mode,
-    list = listed | apostrophe_prefix,
-    lowercase = grepl("^[[:lower:]]", tok) | apostrophe_prefix,
-    both = listed | apostrophe_prefix
-  )
+switch(
+  mode,
+  list = listed | apostrophe_prefix,
+  lowercase = grepl("^[[:lower:]]", tok) | apostrophe_prefix,
+  both = listed | grepl("^[[:lower:]]", tok) | apostrophe_prefix
+)
 }
 
 
