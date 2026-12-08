@@ -1,4 +1,3 @@
-
 #' Clean bibliographic author names
 #'
 #' Performs conservative text cleaning on author names before parsing.
@@ -43,86 +42,20 @@
 #'
 #' @export
 .clean_names <- function(x) {
-
   if (!is.character(x)) {
-    stop(
-      "`x` must be a character vector.",
-      call. = FALSE
-    )
+    stop("`x` must be a character vector.", call. = FALSE)
   }
-
-  if (!length(x)) {
-    return(x)
-  }
-
-  out <- x
-  valid <- !is.na(out)
-
-  if (!any(valid)) {
-    return(out)
-  }
-
-  z <- out[valid]
-
-  # Normalize Unicode whitespace.
-  z <- gsub(
-    "[\u00A0\u1680\u2000-\u200A\u202F\u205F\u3000]",
-    " ",
-    z,
-    perl = TRUE
-  )
-
-  # Normalize typographic dashes.
-  z <- gsub(
-    "[\u2010-\u2015]",
-    "-",
-    z,
-    perl = TRUE
-  )
-
-  # Normalize typographic apostrophes.
-  z <- gsub(
-    "[\u2018-\u201B\u02BC\uFF07]",
-    "'",
-    z,
-    perl = TRUE
-  )
-
-  # Remove parenthetical content, including nested parentheses.
-  # Repeat until no more balanced groups can be removed.
-  repeat {
-
-    cleaned <- gsub(
-      "\\s*\\([^()]*\\)",
-      " ",
-      z,
-      perl = TRUE
-    )
-
-    if (identical(cleaned, z)) {
-      break
-    }
-
+  # gsub() and trimws() pass NA through; out[] <- keeps names.
+  z <- gsub("[\u00A0\u1680\u2000-\u200A\u202F\u205F\u3000]", " ", x, perl = TRUE)
+  z <- gsub("[\u2010-\u2015]", "-", z, perl = TRUE)
+  z <- gsub("[\u2018-\u201B\u02BC\uFF07]", "'", z, perl = TRUE)
+  repeat {  # nested parentheses: strip innermost groups until stable
+    cleaned <- gsub("\\s*\\([^()]*\\)", " ", z, perl = TRUE)
+    if (identical(cleaned, z)) break
     z <- cleaned
   }
-  # Remove whitespace immediately before punctuation.
-  z <- gsub(
-    "[[:space:]]+([,.;:])",
-    "\\1",
-    z,
-    perl = TRUE
-  )
-  # Collapse whitespace and trim.
-  z <- gsub(
-    "[[:space:]]+",
-    " ",
-    z,
-    perl = TRUE
-  )
-
-  z <- trimws(z)
-
-  out[valid] <- z
-
-  out
+  z <- gsub("[[:space:]]+([,.;:])", "\\1", z, perl = TRUE)
+  z <- trimws(gsub("[[:space:]]+", " ", z, perl = TRUE))
+  x[] <- z
+  x
 }

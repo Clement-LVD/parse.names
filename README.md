@@ -186,9 +186,8 @@ str(parsed_variants)
 This distinction is useful when comparing author records from databases
 that do not consistently provide complete given names.
 
-Surname particles
-
-Surname particles are kept separate from the surname core.
+**Surname particles.** Surname particles are kept separate from the
+surname core.
 
 ``` r
 parsed_particle <- parse_names("de la Fontaine, Jean-Pierre")

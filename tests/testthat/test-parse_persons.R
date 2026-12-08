@@ -11,10 +11,7 @@ test_that("basic author name parsing works", {
       "D'Arcy, Jean Pierre",
       "Smith, John, Jr.",
       "Cher"
-    ),
-    hc = c(FALSE, FALSE, FALSE, TRUE, FALSE,
-           FALSE, TRUE, TRUE, TRUE, FALSE)
-  )
+    )  )
 
   expect_equal(
     x$first,
@@ -166,10 +163,7 @@ test_that("parse_persons preserves given tokens and groups", {
     "WANG Y"
   )
 
-  parsed <- .parse_persons(
-    p,
-    hc = c(FALSE, TRUE, FALSE)
-  )
+  parsed <- .parse_persons( p )
 
  expect_equal(
   parsed$given_tokens,
@@ -197,3 +191,4 @@ test_that("parse_persons handles empty input", {
   expect_identical(out$given_tokens, character())
   expect_identical(out$given_groups, integer())
 })
+

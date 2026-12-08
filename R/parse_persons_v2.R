@@ -1,258 +1,124 @@
+# Recognized suffixes (lowercase, no dots) -> standard form.
+.suffix_map <- c(jr = "Jr", sr = "Sr", ii = "II", iii = "III", iv = "IV",
+                 `2nd` = "Jr", `3rd` = "III", `4th` = "IV")
 
-# Split a name into tokens.
-.tokenize_name <- function(x) {
-
-  x <- gsub(
-    "([[:alpha:]]+')\\s*([[:alpha:]])",
-    "\\1 \\2",
-    x,
-    perl = TRUE
-  )
-
-  x <- trimws(gsub("[[:space:]]+", " ", x))
-
-  if (!nzchar(x)) {
-    return(character())
-  }
-
-  strsplit(x, " ", fixed = TRUE)[[1]]
-}
-
-
-# Remove a recognized suffix from the end of a token vector.
-.strip_suffix <- function(tokens, min_length = 2L) {
-
-  if (length(tokens) < min_length) {
-    return(list(tokens = tokens, suffix = NA_character_))
-  }
-
-  key <- tolower(gsub(".", "", tokens[length(tokens)], fixed = TRUE))
-
-  if (!grepl(.suffix_re, key)) {
-    return(list(tokens = tokens, suffix = NA_character_))
-  }
-
+# One row per token: text, name index (nm), field index (fd; 1 = before
+# the first comma, so plain names only have fd == 1).
+.tokenize_names <- function(p) {
+  fields <- strsplit(p, ",", fixed = TRUE)
+  nf <- lengths(fields)
+  f <- gsub("([[:alpha:]]+')\\s*([[:alpha:]])", "\\1 \\2",
+            unlist(fields, use.names = FALSE), perl = TRUE)
+  toks <- strsplit(f, "[[:space:]]+")
+  nt <- lengths(toks)
+  tok <- unlist(toks, use.names = FALSE)
+  keep <- nzchar(tok)
   list(
-    tokens = tokens[-length(tokens)],
-    suffix = .norm_suffix(key)
+    tok = tok[keep],
+    nm = rep.int(rep.int(seq_along(p), nf), nt)[keep],
+    fd = rep.int(sequence(nf), nt)[keep]
   )
 }
 
-
-# Separate leading surname particles from the surname core.
-.split_surname <- function(tokens, particles, explicit_prefix = FALSE) {
-
-  if (length(tokens) < 2L) {
-    return(list(particle = NA_character_, last = if (length(tokens)) {
-      paste(tokens, collapse = " ")
-    } else {
-      NA_character_
-    }))
+# Rows of the suffix tokens to drop: the last given token after a comma
+# (needs 2 tokens if the surname field is empty), else the last token of
+# the surname field (needs 2 tokens).
+.suffix_rows <- function(is_suf, nm, fd, np) {
+  ns <- tabulate(nm[fd == 1L], np)
+  ng <- tabulate(nm[fd > 1L], np)
+  last_of <- function(sel) {
+    i <- which(sel)
+    i[!duplicated(nm[i], fromLast = TRUE)]
   }
-
-  is_particle <- .is_particle(tokens, particles, mode = "both")
-
-  if (explicit_prefix) {
-    is_particle[1L] <- is_particle[1L] |
-      grepl("^[[:upper:]]$", tokens[1L])
-  }
-
-  n_particle <- match(FALSE, is_particle, nomatch = length(tokens) + 1L) - 1L
-
-  if (n_particle < 1L || n_particle >= length(tokens)) {
-    return(list(
-      particle = NA_character_,
-      last = paste(tokens, collapse = " ")
-    ))
-  }
-
-  list(
-    particle = paste(tokens[seq_len(n_particle)], collapse = " "),
-    last = paste(tokens[-seq_len(n_particle)], collapse = " ")
-  )
+  g <- last_of(fd > 1L)
+  g <- g[is_suf[g] & ng[nm[g]] >= 1L + (ns[nm[g]] == 0L)]
+  s <- last_of(fd == 1L)
+  s <- s[is_suf[s] & ns[nm[s]] >= 2L & !nm[s] %in% nm[g]]
+  c(g, s)
 }
 
+# Which tokens are given names.
+# - comma names: everything after the first comma;
+# - plain names, surname first: the trailing run of initials;
+# - plain names, given name first: everything before the first particle
+#   that is followed by a surname core, else everything but the last token.
+.given_mask <- function(tok, nm, fd, hc, surname_first, particles, np) {
+  n <- length(tok)
+  nt <- tabulate(nm, np)[nm]
+  first <- !duplicated(nm)
+  last <- !duplicated(nm, fromLast = TRUE)
+  plain <- !hc[nm] & nt > 1L
+  given <- fd > 1L
 
-# Parse one personal name.
-# here : we first look for the 1st particle after the 1st token ,
-# Verif if this particle is followed by at least one complete token (not a particle).
-#IF YES : Begin of a last name / IF NO : usual rules, all the tokens except the 1st one are the first name 
-.parse_one_person <- function(
-  x,
-  has_comma,
-  surname_first,
-  particles
-) {
+  ini <- .looks_like_initials(tok)
+  last_ini <- logical(np)
+  last_ini[nm[last]] <- ini[last]
+  sf <- plain & (surname_first == "yes" |
+                   (surname_first == "auto" & last_ini[nm]))
 
-  suffix <- NA_character_
+  # Surname first: keep at least one surname token, at least one given token.
+  tr <- .trail_run(ini, nm)
+  ntr <- tabulate(nm[tr], np)[nm]
+  tr[first & ntr == nt] <- FALSE
+  tr[last & ntr == 0L] <- TRUE
 
-  if (has_comma) {
+  # Given name first: boundary = first particle (not in first position)
+  # that is followed by at least one non-particle token.
+  part <- .is_particle(tok, particles)
+  after <- rev(.grp_cumsum(rev(!part), rev(nm)))
+  b <- which(part & !first & after > 0L)
+  b <- b[!duplicated(nm[b])]
+  boundary <- rep(NA_integer_, np)
+  boundary[nm[b]] <- b
+  gf <- ifelse(is.na(boundary[nm]), !last, seq_len(n) < boundary[nm])
 
-    fields <- strsplit(x, ",", fixed = TRUE)[[1]]
-
-    surname <- .tokenize_name(fields[1L])
-
-    given <- unlist(
-      lapply(fields[-1L], .tokenize_name),
-      use.names = FALSE
-    )
-
-    # Prefer a suffix after the given-name field.
-    result <- .strip_suffix(
-      given,
-      min_length = if (length(surname)) 1L else 2L
-    )
-
-    if (!is.na(result$suffix)) {
-      given <- result$tokens
-      suffix <- result$suffix
-    } else {
-      result <- .strip_suffix(surname)
-      surname <- result$tokens
-      suffix <- result$suffix
-    }
-
-  } else {
-
-    tokens <- .tokenize_name(x)
-
-    result <- .strip_suffix(tokens)
-    tokens <- result$tokens
-    suffix <- result$suffix
-
-    given <- character()
-    surname <- tokens
-
-    if (length(tokens) > 1L) {
-
-      initials <- .looks_like_initials(tokens)
-
-      is_surname_first <- surname_first == "yes" ||
-        (surname_first == "auto" && initials[length(initials)])
-
-      if (is_surname_first) {
-
-        trailing <- .trail_run(initials, rep.int(1L, length(tokens)))
-
-        # Keep at least one token in the surname field.
-        if (all(trailing)) {
-          trailing[1L] <- FALSE
-        }
-
-        # In forced surname-first mode, use the final token
-        # as the given name when no final initials are present.
-        if (!any(trailing)) {
-          trailing[length(tokens)] <- TRUE
-        }
-
-        given <- tokens[trailing]
-        surname <- tokens[!trailing]
-
-           } else {
-
-        is_particle <- .is_particle(
-          tokens,
-          particles,
-          mode = "both"
-        )
-
-        boundary <- which(
-          is_particle & seq_along(tokens) > 1L
-        )[1L]
-
-        if (!is.na(boundary) &&
-            boundary < length(tokens) &&
-            any(!is_particle[seq.int(boundary + 1L, length(tokens))])) {
-
-          given <- tokens[seq_len(boundary - 1L)]
-          surname <- tokens[seq.int(boundary, length(tokens))]
-
-        } else {
-
-          given <- tokens[-length(tokens)]
-          surname <- tokens[length(tokens)]
-        }
-      }
-    }
-  }
-
-  surname_parts <- .split_surname(
-    surname,
-    particles,
-    explicit_prefix = has_comma
-  )
-
-  nodot <- gsub(".", "", given, fixed = TRUE)
-
-  list(
-    first = if (length(nodot)) paste(nodot, collapse = " ") else NA_character_,
-    particle = surname_parts$particle,
-    last = surname_parts$last,
-    suffix = suffix,
-    given_tokens = nodot
-  )
+  given[sf] <- tr[sf]
+  given[plain & !sf] <- gf[plain & !sf]
+  given
 }
 
+# Which surname tokens are particles: the leading run of particle tokens,
+# provided at least one surname core token remains. After a comma, a single
+# capital letter in first position also counts as a particle.
+.particle_mask <- function(tok, nm, given, hc, particles, np) {
+  s <- which(!given)
+  g <- nm[s]
+  is_p <- .is_particle(tok[s], particles) |
+    (hc[g] & !duplicated(g) & grepl("^[[:upper:]]$", tok[s]))
+  lead <- .lead_run(is_p, g)
+  n_s <- tabulate(g, np)[g]
+  n_lead <- tabulate(g[lead], np)[g]
+  out <- logical(length(tok))
+  out[s] <- lead & n_s >= 2L & n_lead < n_s
+  out
+}
 
-# Parse a batch of personal names.
-.parse_persons <- function(
-  p,
-  hc,
-  surname_first = "auto",
-  particles = .particles
-) {
-
-  surname_first <- match.arg(
-    surname_first,
-    c("auto", "yes", "no")
-  )
-
-  if (!is.character(p) || anyNA(p) || any(!nzchar(trimws(p)))) {
-    stop(
-      "`p` must contain non-missing, non-empty character strings.",
-      call. = FALSE
-    )
-  }
-
+# Parse a batch of distinct, non-empty names, fully vectorized over tokens.
+.parse_persons <- function(p, surname_first = "auto", particles = .particles) {
   np <- length(p)
+  hc <- grepl(",", p, fixed = TRUE)
+  tk <- .tokenize_names(p)
 
-  if (!np) {
-    return(list(
-      first = character(),
-      last = character(),
-      particle = character(),
-      suffix = character(),
-      given_tokens = character(),
-      given_groups = integer()
-    ))
-  }
+  suffix_of <- unname(.suffix_map[tolower(gsub(".", "", tk$tok, fixed = TRUE))])
+  drop <- .suffix_rows(!is.na(suffix_of), tk$nm, tk$fd, np)
+  suffix <- rep(NA_character_, np)
+  suffix[tk$nm[drop]] <- suffix_of[drop]
 
-  if (!is.logical(hc) || length(hc) != np || anyNA(hc)) {
-    stop(
-      "`hc` must be a non-missing logical vector matching `p`.",
-      call. = FALSE
-    )
-  }
+  keep <- !seq_along(tk$tok) %in% drop
+  tok <- tk$tok[keep]
+  nm <- tk$nm[keep]
 
-  parsed <- lapply(
-    seq_len(np),
-    function(i) {
-      .parse_one_person(p[i], hc[i], surname_first, particles)
-    }
-  )
-
-  given <- lapply(parsed, `[[`, "given_tokens")
-
-  field <- function(name) {
-    vapply(parsed, `[[`, character(1), name)
-  }
+  given <- .given_mask(tok, nm, tk$fd[keep], hc, surname_first, particles, np)
+  part <- .particle_mask(tok, nm, given, hc, particles, np)
+  core <- !given & !part
+  nodot <- gsub(".", "", tok[given], fixed = TRUE)
 
   list(
-    first = field("first"),
-    particle = field("particle"),
-    last = field("last"),
-    suffix = field("suffix"),
-    given_tokens = unlist(given, use.names = FALSE),
-    given_groups = rep.int(seq_len(np), lengths(given))
+    first = .collapse(nodot, nm[given], np),
+    particle = .collapse(tok[part], nm[part], np),
+    last = .collapse(tok[core], nm[core], np),
+    suffix = suffix,
+    given_tokens = nodot,
+    given_groups = nm[given]
   )
 }

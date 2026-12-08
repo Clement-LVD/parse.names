@@ -97,19 +97,23 @@ test_that("is_particle supports distinct recognition modes", {
     c(TRUE, TRUE, FALSE, TRUE, FALSE, TRUE)
   )
 })
-
-test_that("collapse combines selected tokens by group", {
+test_that("collapse combines tokens by group", {
 
   x <- c("Jean", "Pierre", "Dupont", "Marie", "Curie")
   grp <- c(1L, 1L, 1L, 2L, 2L)
   mask <- c(TRUE, TRUE, FALSE, TRUE, FALSE)
 
   expect_identical(
-    .collapse(x, grp, mask, np = 2L),
+    .collapse(x[mask], grp[mask], np = 2L),
     c("Jean Pierre", "Marie")
   )
 })
-
+test_that("collapse returns NA for groups without tokens", {
+  expect_identical(
+    .collapse(c("Jean", "Pierre"), c(1L, 1L), np = 3L),
+    c("Jean Pierre", NA_character_, NA_character_)
+  )
+})
 
 test_that("collapse preserves groups without selected tokens", {
 
@@ -118,7 +122,7 @@ test_that("collapse preserves groups without selected tokens", {
   mask <- c(TRUE, FALSE, FALSE)
 
   expect_identical(
-    .collapse(x, grp, mask, np = 3L),
+    .collapse(x[mask], grp[mask], np = 3L),
     c("Jean", NA_character_, NA_character_)
   )
 })
@@ -126,11 +130,12 @@ test_that("collapse preserves groups without selected tokens", {
 
 test_that("collapse handles an empty selection", {
 
+  mask <- c(FALSE, FALSE)
+
   expect_identical(
     .collapse(
-      c("Jean", "Dupont"),
-      grp = c(1L, 1L),
-      mask = c(FALSE, FALSE),
+      c("Jean", "Dupont")[mask],
+      grp = c(1L, 1L)[mask],
       np = 1L
     ),
     NA_character_

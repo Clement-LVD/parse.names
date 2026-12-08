@@ -1,18 +1,4 @@
-
-test_that(".letters_of extracts all initials from hyphenated names", {
-  x <- c(
-    "Jean-François",
-    "Jean-Pierre",
-    "Marie-Claire",
-    "Anne-Marie-Louise",
-    "Xavier"
-  )
-
-  expect_identical(
-    .letters_of(x),
-    c("J F", "J P", "M C", "A M L", "X")
-  )
-})
+ 
 
 
 test_that(".derive distinguishes conventional and complete initials", {

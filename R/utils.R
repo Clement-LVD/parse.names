@@ -1,88 +1,44 @@
-
-# Identify consecutive TRUE values at the beginning of each group.
-.lead_run <- function(flag, grp) {
-
-  if (!length(flag)) {
-    return(logical(0))
-  }
-
-  not_flag <- !flag
-  cs <- cumsum(not_flag)
-
-  first <- !duplicated(grp)
-  group_index <- cumsum(first)
-
-  base <- (cs - not_flag)[first]
-
-  flag & (cs - base[group_index]) == 0L
+# Cumulative sum restarted at each group (groups must be contiguous).
+.grp_cumsum <- function(x, grp) {
+  cs <- cumsum(x)
+  start <- !duplicated(grp)
+  cs - (cs - x)[start][cumsum(start)]
 }
 
+# TRUE for the consecutive TRUE values at the start / end of each group.
+.lead_run  <- function(flag, grp) flag & .grp_cumsum(!flag, grp) == 0L
+.trail_run <- function(flag, grp) rev(.lead_run(rev(flag), rev(grp)))
 
-# Identify consecutive TRUE values at the end of each group.
-.trail_run <- function(flag, grp) {
-
-  rev(.lead_run(rev(flag), rev(grp)))
-}
-
-
-# Detect tokens consisting of explicit initials.
+# Tokens made of explicit initials ("J", "J.", "JP", "J.-P.").
 .looks_like_initials <- function(x) {
-
-  out <- rep(FALSE, length(x))
-
-  valid <- !is.na(x)
-
-  if (!any(valid)) {
-    return(out)
-  }
-
-  z <- x[valid]
-
-  out[valid] <- grepl(
-    "^[[:upper:]]\\.?$|^[[:upper:]]{2}$|^[[:upper:]](?:[.-][[:upper:]]){1,2}\\.?$",
-    z,
-    perl = TRUE
-  )
-
-  out
+  grepl("^[[:upper:]]\\.?$|^[[:upper:]]{2}$|^[[:upper:]](?:[.-][[:upper:]]){1,2}\\.?$",
+        x, perl = TRUE)
 }
 
-# Identify surname particles.
+# Surname particles: listed, lowercase-initial, or apostrophe prefix ("d'").
 .is_particle <- function(tok, particles, mode = "both") {
-
   listed <- tolower(tok) %in% particles
-
-  apostrophe_prefix <- grepl(
-    "^[[:alpha:]]+'$",
-    tok
+  apostrophe_prefix <- grepl("^[[:alpha:]]+'$", tok)
+  switch(
+    mode,
+    list = listed | apostrophe_prefix,
+    lowercase = grepl("^[[:lower:]]", tok) | apostrophe_prefix,
+    both = listed | grepl("^[[:lower:]]", tok) | apostrophe_prefix
   )
-
-switch(
-  mode,
-  list = listed | apostrophe_prefix,
-  lowercase = grepl("^[[:lower:]]", tok) | apostrophe_prefix,
-  both = listed | grepl("^[[:lower:]]", tok) | apostrophe_prefix
-)
 }
 
-
-# Collapse selected tokens into one string per group.
-.collapse <- function(x, grp, mask, np) {
-
+# Paste tokens (x, grouped contiguously by ascending grp) into one string
+# per group, by position within the group; groups without tokens give NA.
+.collapse <- function(x, grp, np) {
   out <- rep(NA_character_, np)
-
-  if (!any(mask)) {
+  if (!length(x)) {
     return(out)
   }
-
-  groups <- split(x[mask], grp[mask])
-
-  out[as.integer(names(groups))] <- vapply(
-    groups,
-    paste,
-    character(1),
-    collapse = " "
-  )
-
+  pos <- .grp_cumsum(rep.int(1L, length(x)), grp)
+  by_pos <- split(seq_along(x), pos)
+  out[grp[by_pos[[1L]]]] <- x[by_pos[[1L]]]
+  for (i in by_pos[-1L]) {
+    out[grp[i]] <- paste(out[grp[i]], x[i])
+  }
   out
 }
