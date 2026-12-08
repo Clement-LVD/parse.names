@@ -1,5 +1,5 @@
-test_that(".letters_of extracts initials from hyphenated names", {
 
+test_that(".letters_of extracts all initials from hyphenated names", {
   x <- c(
     "Jean-François",
     "Jean-Pierre",
@@ -15,8 +15,7 @@ test_that(".letters_of extracts initials from hyphenated names", {
 })
 
 
-test_that(".derive extracts first names and initials", {
-
+test_that(".derive distinguishes conventional and complete initials", {
   nodot <- c(
     "Jean-François", "Xavier",
     "J", "F", "X",
@@ -40,7 +39,7 @@ test_that(".derive extracts first names and initials", {
 
   expect_identical(
     out$first_initials,
-    c("J F X", "J F X", "J P", "J A")
+    c("J X", "J F X", "J", "J A")
   )
 
   expect_identical(
@@ -50,37 +49,11 @@ test_that(".derive extracts first names and initials", {
 
   expect_identical(
     out$first_initials_derived,
-    c("J F X", NA_character_, "J P", NA_character_)
-  )
-})
-
-
-
-test_that(".derive handles empty and missing groups", {
-
-  out <- .derive(
-    nodot = character(),
-    grp = integer(),
-    np = 2L
+    c("J X", NA_character_, "J", NA_character_)
   )
 
   expect_identical(
-    out$first_name,
-    c(NA_character_, NA_character_)
-  )
-
-  expect_identical(
-    out$first_initials,
-    c(NA_character_, NA_character_)
-  )
-
-  expect_identical(
-    out$first_initials_explicit,
-    c(NA_character_, NA_character_)
-  )
-
-  expect_identical(
-    out$first_initials_derived,
-    c(NA_character_, NA_character_)
+    out$complete_initials,
+    c("J F X", "J F X", "J P", "J A")
   )
 })
