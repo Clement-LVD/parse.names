@@ -74,6 +74,9 @@
 
 
 # Parse one personal name.
+# here : we first look for the 1st particle after the 1st token ,
+# Verif if this particle is followed by at least one complete token (not a particle).
+#IF YES : Begin of a last name / IF NO : usual rules, all the tokens except the 1st one are the first name 
 .parse_one_person <- function(
   x,
   has_comma,
@@ -145,7 +148,7 @@
         given <- tokens[trailing]
         surname <- tokens[!trailing]
 
-      } else {
+           } else {
 
         is_particle <- .is_particle(
           tokens,
@@ -153,23 +156,19 @@
           mode = "both"
         )
 
-        candidates <- which(is_particle & seq_along(tokens) > 1L)
+        boundary <- which(
+          is_particle & seq_along(tokens) > 1L
+        )[1L]
 
-        # A particle must be followed by a surname core.
-        candidates <- candidates[vapply(
-          candidates,
-          function(i) {
-            i < length(tokens) &&
-              any(!is_particle[seq.int(i + 1L, length(tokens))])
-          },
-          logical(1)
-        )]
+        if (!is.na(boundary) &&
+            boundary < length(tokens) &&
+            any(!is_particle[seq.int(boundary + 1L, length(tokens))])) {
 
-        if (length(candidates)) {
-          boundary <- candidates[1L]
           given <- tokens[seq_len(boundary - 1L)]
           surname <- tokens[seq.int(boundary, length(tokens))]
+
         } else {
+
           given <- tokens[-length(tokens)]
           surname <- tokens[length(tokens)]
         }

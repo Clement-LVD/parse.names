@@ -75,15 +75,10 @@ switch(
     return(out)
   }
 
-  groups <- split(
-    x[mask],
-    factor(grp[mask], levels = seq_len(np))
-  )
+  groups <- split(x[mask], grp[mask])
 
-  has_values <- lengths(groups) > 0L
-
-  out[has_values] <- vapply(
-    groups[has_values],
+  out[as.integer(names(groups))] <- vapply(
+    groups,
     paste,
     character(1),
     collapse = " "
