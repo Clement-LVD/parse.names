@@ -1,3 +1,4 @@
+# to add => parse_names(c("Van der Berg John", "John Van der Berg", "Van der Berg J.","J. Van der Berg",  "J Van der Berg" ) )
 test_that("basic author name parsing works", {
   x <- .parse_persons(
     c(
