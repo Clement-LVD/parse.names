@@ -7,7 +7,7 @@ test_that("cleaning preserves vector length and names", {
     third = NA_character_
   )
 
-  out <- .clean_names(x)
+  out <- clean_names(x)
 
   expect_type(out, "character")
   expect_length(out, length(x))
@@ -27,17 +27,17 @@ test_that("cleaning preserves vector length and names", {
 test_that("cleaning handles empty and missing inputs", {
 
   expect_identical(
-    .clean_names(character()),
+    clean_names(character()),
     character()
   )
 
   expect_identical(
-    .clean_names(c(NA_character_, NA_character_)),
+    clean_names(c(NA_character_, NA_character_)),
     c(NA_character_, NA_character_)
   )
 
   expect_identical(
-    .clean_names(c("", "   ", NA_character_)),
+    clean_names(c("", "   ", NA_character_)),
     c("", "", NA_character_)
   )
 })
@@ -52,7 +52,7 @@ test_that("consecutive whitespace is normalized", {
   )
 
   expect_identical(
-    .clean_names(x),
+    clean_names(x),
     c(
       "John Smith",
       "Jan van der Berg",
@@ -71,7 +71,7 @@ test_that("Unicode whitespace is normalized", {
   )
 
   expect_identical(
-    .clean_names(x),
+    clean_names(x),
     c(
       "Jan van der Berg",
       "Ana Maria Garcia",
@@ -92,29 +92,8 @@ test_that("typographic dashes are normalized", {
   )
 
   expect_identical(
-    .clean_names(x),
+    clean_names(x),
     rep("Smith-Jones", length(x))
-  )
-})
-
-
-test_that("typographic apostrophes are normalized", {
-
-  x <- c(
-    "O\u2019Connor",
-    "O\u2018Connor",
-    "O\u201BCONNOR",
-    "O\u02BCCONNOR"
-  )
-
-  expect_identical(
-    .clean_names(x),
-    c(
-      "O'Connor",
-      "O'Connor",
-      "O'CONNOR",
-      "O'CONNOR"
-    )
   )
 })
 
@@ -128,7 +107,7 @@ test_that("parenthetical content is removed", {
   )
 
   expect_identical(
-    .clean_names(x),
+    clean_names(x),
     c(
       "Smith, John",
       "Saqr, Mohammed",
@@ -146,11 +125,40 @@ test_that("nested parentheses are removed", {
   )
 
   expect_identical(
-    .clean_names(x),
+    clean_names(x),
     c( "Smith, John", "Saqr, Mohammed")
   )
 })
 
+test_that("spaces before punctuation are removed", {
+
+  x <- c(
+    "Smith , John",
+    "Smith .",
+    "Smith ; John",
+    "Smith : John"
+  )
+
+  expect_identical(
+    clean_names(x),
+    c(
+      "Smith, John",
+      "Smith.",
+      "Smith; John",
+      "Smith: John"
+    )
+  )
+})
+
+test_that("cleaning preserves names on a single-element vector", {
+
+  x <- c(author = "  John Smith  ")
+
+  expect_identical(
+    clean_names(x),
+    c(author = "John Smith")
+  )
+})
 
 test_that("meaningful punctuation and capitalization are preserved", {
 
@@ -163,7 +171,7 @@ test_that("meaningful punctuation and capitalization are preserved", {
   )
 
   expect_identical(
-    .clean_names(x),
+    clean_names(x),
     x
   )
 })
@@ -178,7 +186,7 @@ test_that("accents are preserved", {
   )
 
   expect_identical(
-    .clean_names(x),
+    clean_names(x),
     x
   )
 })
@@ -187,12 +195,12 @@ test_that("accents are preserved", {
 test_that("invalid input is rejected", {
 
   expect_error(
-    .clean_names(123),
+    clean_names(123),
     "`x` must be a character vector."
   )
 
   expect_error(
-    .clean_names(factor("Smith")),
+    clean_names(factor("Smith")),
     "`x` must be a character vector."
   )
 
@@ -206,7 +214,7 @@ test_that("unbalanced parentheses are preserved", {
   )
 
   expect_identical(
-    .clean_names(x),
+    clean_names(x),
     x
   )
 })
@@ -220,7 +228,7 @@ test_that("spaces before punctuation are removed after cleaning", {
   )
 
   expect_identical(
-    .clean_names(x),
+    clean_names(x),
     c(
       "Smith, John",
       "Smith.",
@@ -240,7 +248,7 @@ test_that("typographic apostrophes are normalized", {
   )
 
   expect_identical(
-    .clean_names(x),
+    clean_names(x),
     c(
       "O'Connor",
       "O'Connor",

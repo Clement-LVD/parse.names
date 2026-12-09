@@ -297,7 +297,7 @@ parse_names <- function(x, surname_first = "auto", particles = .particles) {
 
   # Clean and parse each distinct name once; NA and empty names keep NA rows.
   ux <- unique(x)
-  cu <- .clean_names(ux)
+  cu <- clean_names(ux)
   p <- unique(cu[!is.na(cu) & nzchar(cu)])
   idx <- match(cu, p)[match(x, ux)]
 

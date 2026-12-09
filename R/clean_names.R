@@ -1,32 +1,39 @@
 #' Clean bibliographic author names
 #'
-#' Performs conservative text cleaning on author names before parsing.
-#' The function standardizes whitespace, typographic dashes and
-#' apostrophes, and removes parenthetical content.
+#' Apply conservative text cleaning to bibliographic author names
+#' before parsing. The function standardizes whitespace, typographic
+#' dashes and apostrophes, and removes parenthetical content.
 #'
 #' Original capitalization, accents and meaningful punctuation are
 #' preserved. Missing values remain `NA_character_`.
 #'
-#' Processing is vectorized and does not attempt to interpret name
-#' components or identify personal name particles.
+#' This function only cleans text. It does not interpret name
+#' components, identify surname particles or attempt to resolve
+#' ambiguous name structures.
 #'
 #' @param x A character vector of author names.
 #'
 #' @return A character vector with the same length and names as `x`.
+#'   Missing values remain `NA_character_`.
 #'
 #' @details
 #' The following transformations are applied:
-#' \itemize{
-#'   \item Unicode whitespace is converted to ordinary spaces.
-#'   \item Consecutive whitespace is collapsed into a single space.
-#'   \item Leading and trailing whitespace is removed.
-#'   \item Unicode dash characters are converted to hyphens.
-#'   \item Typographic apostrophes are converted to straight apostrophes.
-#'   \item Parenthetical content is removed, including nested parentheses.
-#' }
 #'
-#' Punctuation such as commas, periods, hyphens and apostrophes is
-#' otherwise preserved.
+#' - Unicode whitespace characters are converted to ordinary spaces.
+#' - Consecutive whitespace is collapsed into a single space.
+#' - Leading and trailing whitespace is removed.
+#' - Unicode dash characters (U+2010 to U+2015) are converted
+#'   to standard hyphens.
+#' - Typographic apostrophes are converted to straight apostrophes.
+#' - Parenthetical content is removed, including nested parentheses.
+#' - Whitespace immediately before commas, periods, semicolons
+#'   and colons is removed.
+#'
+#' Unbalanced parentheses are preserved. Other punctuation,
+#' capitalization and accents are left unchanged.
+#'
+#' @seealso [parse_names()] for parsing cleaned names into name
+#'   components.
 #'
 #' @examples
 #' names <- c(
@@ -36,12 +43,12 @@
 #'   "Saqr, Mohammed (ORCID: 0000-0000)"
 #' )
 #'
-#' .clean_names(names)
+#' clean_names(names)
 #'
-#' .clean_names(c("J.P. Smith", "D'Arcy", NA_character_))
+#' clean_names(c("J.P. Smith", "D'Arcy", NA_character_))
 #'
 #' @export
-.clean_names <- function(x) {
+clean_names <- function(x) {
   if (!is.character(x)) {
     stop("`x` must be a character vector.", call. = FALSE)
   }
