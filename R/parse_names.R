@@ -1,7 +1,7 @@
 # Output columns, in order (after `original`).
 .out_cols <- c(
-  "first", "last", "particle", "suffix", "type", "first_name",
-  "first_initials", "complete_initials",
+  "first", "last", "particle", "suffix", "parse_scenario",
+  "first_name", "first_initials", "complete_initials",
   "first_initials_explicit", "first_initials_derived",
   "first_initials_explicit_norm", "first_initials_derived_norm",
   "particle_initials", "first_norm", "initials_norm",
@@ -35,11 +35,10 @@
     return(structure(rep(list(character()), length(.out_cols)), names = .out_cols))
   }
   parsed <- .parse_persons(p, surname_first, particles)
-  res <- c(
-    parsed[c("first", "last", "particle", "suffix")],
-    .derive(parsed$given_tokens, parsed$given_groups, np),
-    list(type = rep("person", np))
-  )
+
+  res <- c( parsed[c("first", "last", "particle", "suffix", "parse_scenario")],
+    .derive(parsed$given_tokens, parsed$given_groups, np)  )
+  
   res$particle_initials <- .initials_of(gsub("'", "", res$particle, fixed = TRUE))
   res[names(.norm_map)] <- lapply(res[.norm_map], .normalize_name)
 

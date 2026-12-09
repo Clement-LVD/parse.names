@@ -101,17 +101,20 @@
 
   given[plain & !sf] <- gf[plain & !sf]
 
-  # Record the selected parsing scenario, once per name.
+    # Record the selected parsing scenario, once per name.
   parse_scenario <- rep(NA_character_, np)
 
-  parse_scenario[hc] <- "comma"
-  parse_scenario[sf_initials] <- "surname_first_initials"
-  parse_scenario[sf_particle & !sf_initials] <- "surname_first_particle"
-  parse_scenario[sf_forced & !sf_initials & !sf_particle] <-
-    "surname_first_forced"
+  sf_initials_name <- sf_initials[first]
+  sf_particle_name <- sf_particle[first]
+  sf_forced_name <- sf_forced[first]
+  given_first_name <- plain[first] & !sf[first]
 
-  remaining <- is.na(parse_scenario)
-  parse_scenario[remaining] <- "given_first"
+  parse_scenario[hc] <- "comma"
+  parse_scenario[sf_initials_name] <- "surname_first_initials"
+  parse_scenario[sf_particle_name & !sf_initials_name] <-
+    "surname_first_particle"
+  parse_scenario[sf_forced_name] <- "surname_first_forced"
+  parse_scenario[given_first_name] <- "given_first"
 
   list(
     given = given,
@@ -234,10 +237,7 @@
   tok <- tk$tok[keep]
   nm <- tk$nm[keep]
 
-    parsed <- .given_mask(
-    tok, nm, tk$fd[keep], hc, surname_first, particles, np
-  )
-
+  parsed <- .given_mask( tok, nm, tk$fd[keep], hc, surname_first, particles, np )
   given <- parsed$given
   parse_scenario <- parsed$parse_scenario
 

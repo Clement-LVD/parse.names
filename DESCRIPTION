@@ -1,9 +1,9 @@
 Package: parse.names
 Title: Parse Authors Names
-Version: 0.0.0.9000
+Version: 0.0.9000
 Authors@R: 
     person("Clément", "Laverdet", , "clementlvd@gmail.com", role = c("aut", "cre"))
-Description: Authors names parsing, e.g., from OpenAlex or other bibliographic database.
+Description: Tools for parsing bibliographic personal names into given names, surname particles, surname cores, initials, and suffixes. Provides normalized representations of name components to support comparison and matching of author records across bibliographic databases. Handles comma-separated and unseparated name formats, common surname particles, apostrophe prefixes, compound given names, and explicit initials.
 License: MIT + file LICENSE
 Config/roxygen2/version: 8.1.0
 Encoding: UTF-8
