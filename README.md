@@ -27,13 +27,37 @@ You can install the development version from GitHub:
 pak::pak("Clement-LVD/parse.names")
 ```
 
+## Cleaning author names
+
+`clean_names()` provides an optional preprocessing step before parsing.
+It standardizes whitespace, typographic dashes and apostrophes, and
+removes parenthetical content. Accents are preserved.
+
+``` r
+
+library(parse.names)
+
+names <- c(
+  "  Van   Der Berg, Jan  ",
+  "O\u2019Connor, Patrick",
+  "Smith\u2014Jones, John",
+  "Saqr, Mohammed (ORCID: 0000-0000)"
+)
+
+clean_names(names)
+#> [1] "Van Der Berg, Jan" "O'Connor, Patrick" "Smith-Jones, John"
+#> [4] "Saqr, Mohammed"
+```
+
+This step is already performed internally by `parse_names()` (see
+below), so calling `clean_names()` beforehand is not necessary.
+
 ## Parsing bibliographic author names
 
 `parse_names()` converts a character vector of author names into a
 structured data frame.
 
 ``` r
-library(parse.names)
 
 authors <- c(
   "Smith, John A.",
