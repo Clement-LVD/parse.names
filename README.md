@@ -309,7 +309,7 @@ Here the parser returns `first = "C"`, `particle = "Le"` and
 recognized particle after the first token marks the beginning of the
 surname.
 
-For example, an ambiguous form will be : “Lucia Olivera de Pereira”
+For example, an ambiguous form will be “Lucia Olivera de Pereira”:
 
 ``` r
 
@@ -332,7 +332,7 @@ will be interpreted as following the particle ‘de’. On the contrary, the
 other forms will be parsed correctly, as the first name comes after a
 comma.
 
-where there is no information on the position of the first names (e.g. a
+Where there is no information on the position of the first names (e.g. a
 comma), if a particle occurs within a compound given name rather than in
 the surname, the parser cannot reliably distinguish the two situations
 from the string alone.

@@ -201,7 +201,7 @@ Here the parser returns `first = "C"`, `particle = "Le"` and `last = "Tran"`, al
 
 **Particles used within given names.** For given-first names, the first recognized particle after the first token marks the beginning of the surname.
 
-For example, an ambiguous form will be : "Lucia Olivera de Pereira"
+For example, an ambiguous form will be "Lucia Olivera de Pereira":
 
 ```{r}
 
@@ -213,7 +213,7 @@ parse_names(tricky_forms)[  , c("original", "first", "particle", "last_core_norm
 
 If "Olivera de Pereira" is the actual surname, the "Lucia Olivera de Pereira" form in the example above will be parsed incorrectly : the name will be interpreted as following the particle 'de'. On the contrary, the other forms will be parsed correctly, as the first name comes after a comma.
 
-where there is no information on the position of the first names (e.g. a comma), if a particle occurs within a compound given name rather than in the surname, the parser cannot reliably distinguish the two situations from the string alone.
+Where there is no information on the position of the first names (e.g. a comma), if a particle occurs within a compound given name rather than in the surname, the parser cannot reliably distinguish the two situations from the string alone.
 
 **Ambiguous name order.**
 
