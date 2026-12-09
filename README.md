@@ -351,3 +351,6 @@ tokens alone. In automatic mode, it assumes given-first order.
 
 Consequently, “Wang John” will be parsed as `first = "Wang"` and
 `last = "John"`, even if the actual order is surname-first.
+
+XXX TODO : ajouter l’identification des candidats a ce dernier type de
+permutation : nom et prenoms inverses et that’s all.
