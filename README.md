@@ -159,9 +159,9 @@ str(parsed_variants)
 #>  $ particle_norm               : chr  NA NA NA
 ```
 
-The records hereabove do not contain the same information, but their
-normalized initials can help identify them as potential variants of the
-same name (i.e. `last` & `complete_initials_norm` are similar).
+These records do not contain the same information, but their normalized
+initials can help identify them as potential variants of the same name
+(i.e. `last` & `complete_initials_norm` are similar).
 
 **Complete examples.**
 
@@ -279,7 +279,7 @@ parse_names(c("C. Le Tran", "Le Tran"))[  , c("original", "first", "particle", "
 #> 2    Le Tran    Le     <NA> Tran                      l
 ```
 
-Herabove the parser returns `first = "C"`, `particle = "Le"` and
+Here the parser returns `first = "C"`, `particle = "Le"` and
 `last = "Tran"`, although “Le” may actually be part of the given name.
 
 **Particles used within given names.** For given-first names, the first

@@ -1,13 +1,14 @@
 Package: parse.names
-Title: Parse Authors Names
+Title: Parsing Bibliographic Author Names
 Version: 0.0.9000
 Authors@R: 
     person("Clément", "Laverdet", , "clementlvd@gmail.com", role = c("aut", "cre"))
 Description: Tools for parsing bibliographic personal names into given names, surname particles, surname cores, initials, and suffixes. Provides normalized representations of name components to support comparison and matching of author records across bibliographic databases. Handles comma-separated and unseparated name formats, common surname particles, apostrophe prefixes, compound given names, and explicit initials.
+URL: https://github.com/Clement-LVD/parse.names
+BugReports: https://github.com/Clement-LVD/parse.names/issues
 License: MIT + file LICENSE
-Config/roxygen2/version: 8.1.0
+Config/roxygen2/version: 8.1.2
 Encoding: UTF-8
 Roxygen: list(markdown = TRUE)
 Suggests:
     testthat (>= 3.0.0)
-RoxygenNote: 7.3.2

@@ -92,97 +92,201 @@
 #'   particles. These are used when identifying particle
 #'   components in surnames.
 #'
-#' @return A data frame with one row per input name and the
-#'   following columns:
+#' @return A data frame with one row per input name. It contains the
+#'   original input, parsed name components, initials and normalized
+#'   representations.
 #'
-#'   \describe{
-#'     \item{original}{Original input string, unchanged.}
+#'   **Original and parsed components**
 #'
-#'     \item{first}{Parsed given-name string, including
-#'       explicit initials when present.}
+#'   - `original`: Original input string, unchanged.
+#'   - `first`: Parsed given-name string, including explicit initials
+#'     when present.
+#'   - `last`: Surname core, excluding any separately identified
+#'     particle.
+#'   - `particle`: Recognized surname particle or apostrophe prefix,
+#'     when present.
+#'   - `suffix`: Recognized name suffix, standardized to forms such
+#'     as `Jr`, `Sr`, `II`, `III` or `IV`.
 #'
-#'     \item{last}{Surname core, excluding any separately
-#'       identified particle.}
+#'   **Given names and initials**
 #'
-#'     \item{particle}{Recognized surname particle or
-#'       apostrophe prefix, when present.}
+#'   - `first_name`: First complete given name found. Missing when
+#'     no complete given name is available.
+#'   - `first_initials`: Given-name initials, with one initial per
+#'     token. Explicit initials are preserved; complete given names
+#'     contribute their first letter.
+#'   - `first_initials_explicit`: Initials explicitly present in
+#'     the input.
+#'   - `first_initials_derived`: Initials derived from complete
+#'     given-name tokens, with one initial per token.
+#'   - `complete_initials`: All given-name initials, expanding
+#'     complete hyphenated or multi-component given names into
+#'     their individual initials. Explicit initials are preserved.
 #'
-#'     \item{suffix}{Recognized name suffix, standardized
-#'       to forms such as `Jr`, `Sr`, `II`, `III` or `IV`.}
+#'   **Particle initials**
 #'
-#'     \item{first_name}{First complete given name found.
-#'       Missing when no complete given name is available.}
+#'   - `particle_initials`: Initials derived from the recognized
+#'     surname particles.
 #'
-#'     \item{first_initials}{Conventional given-name initials,
-#'       with one initial per given-name token.}
+#'   **Normalized fields**
 #'
-#'     \item{first_initials_explicit}{Initials explicitly
-#'       present in the input.}
+#'   These fields provide normalized representations intended
+#'   for comparison and matching. They are not replacements for
+#'   the original or parsed name components.
 #'
-#'     \item{first_initials_derived}{Conventional initials
-#'       derived from complete given names, with one initial
-#'       per token.}
+#'   - `first_norm`: Normalized given-name string.
+#'   - `initials_norm`: Normalized form of `first_initials`.
+#'   - `complete_initials_norm`: Normalized form of
+#'     `complete_initials`.
+#'   - `first_initials_explicit_norm`: Normalized form of
+#'     `first_initials_explicit`.
+#'   - `first_initials_derived_norm`: Normalized form of
+#'     `first_initials_derived`.
+#'   - `particle_initials_norm`: Normalized form of
+#'     `particle_initials`.
+#'   - `last_norm`: Normalized complete surname, including the
+#'     particle when present.
+#'   - `last_core_norm`: Normalized surname core, excluding
+#'     recognized particles and apostrophe prefixes.
+#'   - `particle_norm`: Normalized surname particle.
 #'
-#'     \item{first_initials_explicit_norm}{Normalized form
-#'       of the explicit given-name initials.}
+#'   Missing and empty input values produce rows whose parsed
+#'   fields are `NA`.
 #'
-#'     \item{first_initials_derived_norm}{Normalized form
-#'       of the initials derived from complete given names.}
+#' @param x A character vector of bibliographic personal names.
+#'   Missing and empty values are retained in the output but are
+#'   not parsed. Input order and names are preserved.
 #'
-#'     \item{particle_initials}{Initials derived from the
-#'       recognized surname particles.}
+#' @param surname_first How to interpret names without commas.
+#'   One of:
+#'   * `"auto"`: automatically detects surname-first forms from
+#'     final initials or a leading surname particle. Otherwise,
+#'     uses given-first order.
+#'   * `"always"`: forces surname-first interpretation.
+#'   * `"never"`: forces given-first interpretation.
 #'
-#'     \item{first_norm}{Normalized given-name string.}
+#'   Names containing commas are always interpreted as
+#'   surname-first, independently of this argument.
 #'
-#'     \item{initials_norm}{Normalized combined given-name
-#'       initials.}
-#'     \item{complete_initials}{All initials derived from the
-#'       given names, including every component of hyphenated
-#'       given names and explicit initials.}
+#' @param particles A character vector of recognized surname
+#'   particles. The default is the package's internal
+#'   `.particles` vector. Particle recognition is case-insensitive.
+#'   Custom values replace the default vector.
 #'
-#'     \item{complete_initials_norm}{Normalized form of
-#'       complete given-name initials.}
+#' @details
+#' \strong{Name order}
 #'
-#'     \item{particle_initials_norm}{Normalized surname
-#'       particle initials.}
+#' Comma-separated names are interpreted as surname-first:
+#' the part before the first comma is the surname field, and
+#' the part after the comma is the given-name field.
 #'
-#'     \item{last_norm}{Normalized complete surname,
-#'       including the particle when present.}
+#' For names without commas, `surname_first = "auto"` uses
+#' two structural clues to detect surname-first order:
+#' * A final sequence of initials, as in `"Smith J P"`.
+#' * A leading recognized surname particle, as in
+#'   `"Van der Berg John"`.
 #'
-#'     \item{last_core_norm}{Normalized surname core,
-#'         excluding recognized particles and apostrophe prefixes.}
+#' If neither clue is present, the name is interpreted as
+#' given-first.
 #'
-#'     \item{particle_norm}{Normalized surname particle.}
-#'   }
+#' \strong{Surname particles}
 #'
-#'   Normalized fields are intended for comparison and
-#'   matching. They are not replacements for the original
-#'   or parsed name components.
+#' Recognized particles are extracted from the beginning of
+#' the surname. They are returned separately from the surname
+#' core. In given-first names, a recognized particle following
+#' the initial given-name token can mark the beginning of the
+#' surname.
 #'
-#'   Missing and empty input values produce rows whose
-#'   parsed fields are `NA`.
+#' Lowercase tokens are also considered potential particles.
+#' Consequently, some given names may be mistaken for particles.
+#'
+#' \strong{Suffixes}
+#'
+#' Recognized suffixes are removed before the remaining name
+#' is parsed. They may occur at the end of either field in
+#' comma-separated names. Recognized suffixes include `Jr`,
+#' `Sr`, `II`, `III` and `IV`, with ordinal aliases where
+#' applicable.
+#'
+#' \strong{Initials}
+#'
+#' Explicit initials are distinguished from initials derived
+#' from complete given names. Hyphenated given names may
+#' contribute more than one initial to `complete_initials`.
+#'
+#' \strong{Normalization}
+#'
+#' Normalized fields are generated by converting characters
+#' to ASCII, changing case, and standardizing punctuation,
+#' separators and whitespace. They are intended for comparison
+#' and matching, not as replacements for the original values.
+#'
+#' @return A data frame with one row per input name, containing:
+#'
+#' - `original`: original input string.
+#'
+#' - `first`, `last`, `particle`, `suffix`: parsed name components.
+#'   `first` contains the given-name part, `last` the surname core,
+#'   and `particle` any recognized leading surname particle.
+#'
+#' - `parse_scenario`: parsing strategy used for the name.
+#'
+#' - `first_name`: first given-name token identified as a complete name.
+#'
+#' - `first_initials`: one initial per given-name token.
+#'
+#' - `complete_initials`: initials including all components of
+#'   hyphenated given names.
+#'
+#' - `first_initials_explicit`: initials explicitly present in the input.
+#'
+#' - `first_initials_derived`: initials derived from complete given names.
+#'
+#' - `particle_initials`: initials of the surname particle.
+#'
+#' - `first_norm`, `initials_norm`, `complete_initials_norm`,
+#'   `first_initials_explicit_norm`, `first_initials_derived_norm`:
+#'   normalized versions of the corresponding given-name fields.
+#'
+#' - `last_norm`, `last_core_norm`, `particle_norm`:
+#'   normalized surname fields. `last_norm` combines the particle
+#'   and surname core when both are present.
+#'
+#' Normalized fields are lowercase ASCII representations with
+#' punctuation and separators standardized.
+#'
+#' @section Parsing scenarios:
+#' The `parse_scenario` column records the strategy used:
+#' * `"comma"`: comma-separated surname-first format.
+#' * `"given_first"`: given-first interpretation.
+#' * `"surname_first_initials"`: surname-first detected from
+#'   final initials.
+#' * `"surname_first_particle"`: surname-first detected from
+#'   a leading particle.
+#' * `"surname_first_forced"`: surname-first imposed by
+#'   `surname_first = "always"`.
+#' @section Recognized surname particles:
+#' The default particle list includes:
+#' @eval paste0("`", paste(.particles, collapse = "`, `"), "`.")
 #'
 #' @examples
 #' x <- c(
 #'   "Smith, John A.",
 #'   "O'Connor, Patrick",
 #'   "de la Fontaine, Jean-Pierre",
+#'   "Van der Berg John",
+#'   "Van der Berg J, II",
 #'   "WANG Y"
 #' )
 #'
 #' parsed <- parse_names(x)
-#'
-#' parsed[c(
-#'   "original", "first", "particle", "last",
-#'   "first_initials", "last_norm"
-#' )]
+#' parsed[c("original", "first", "particle", "last", "suffix")]
 #'
 #' # Force surname-first interpretation without commas.
 #' parse_names("Wang John", surname_first = "always")
 #'
 #' # Preserve missing and empty entries.
 #' parse_names(c("Smith, John", NA_character_, ""))
-#'
 #'
 #' @export
 parse_names <- function(x, surname_first = "auto", particles = .particles) {

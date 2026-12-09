@@ -9,95 +9,116 @@ parse_names(x, surname_first = "auto", particles = .particles)
 \arguments{
 \item{x}{A character vector of bibliographic personal names.
 Missing and empty values are retained in the output but are
-not parsed.}
+not parsed. Input order and names are preserved.}
 
 \item{surname_first}{How to interpret names without commas.
 One of:
-\describe{
-\item{"auto"}{Automatically detects surname-first forms
-when the final token consists of initials.}
-\item{"always"}{Treats plain names as surname-first.}
-\item{"never"}{Treats plain names as given-first.}
+\itemize{
+\item \code{"auto"}: automatically detects surname-first forms from
+final initials or a leading surname particle. Otherwise,
+uses given-first order.
+\item \code{"always"}: forces surname-first interpretation.
+\item \code{"never"}: forces given-first interpretation.
 }
-Names containing commas are always interpreted as
-surname-first.}
 
-\item{particles}{Character vector of recognized surname
-particles. These are used when identifying particle
-components in surnames.}
+Names containing commas are always interpreted as
+surname-first, independently of this argument.}
+
+\item{particles}{A character vector of recognized surname
+particles. The default is the package's internal
+\code{.particles} vector. Particle recognition is case-insensitive.
+Custom values replace the default vector.}
 }
 \value{
-A data frame with one row per input name and the
-following columns:
+A data frame with one row per input name. It contains the
+original input, parsed name components, initials and normalized
+representations.
 
-\describe{
-\item{original}{Original input string, unchanged.}
-
-\if{html}{\out{<div class="sourceCode">}}\preformatted{\\item\{first\}\{Parsed given-name string, including
-  explicit initials when present.\}
-
-\\item\{last\}\{Surname core, excluding any separately
-  identified particle.\}
-
-\\item\{particle\}\{Recognized surname particle or
-  apostrophe prefix, when present.\}
-
-\\item\{suffix\}\{Recognized name suffix, standardized
-  to forms such as `Jr`, `Sr`, `II`, `III` or `IV`.\} 
-
-\\item\{first_name\}\{First complete given name found.
-  Missing when no complete given name is available.\}
-
-\\item\{first_initials\}\{Conventional given-name initials,
-  with one initial per given-name token.\}
-
-\\item\{first_initials_explicit\}\{Initials explicitly
-  present in the input.\}
-
-\\item\{first_initials_derived\}\{Conventional initials
-  derived from complete given names, with one initial
-  per token.\}
-
-\\item\{first_initials_explicit_norm\}\{Normalized form
-  of the explicit given-name initials.\}
-
-\\item\{first_initials_derived_norm\}\{Normalized form
-  of the initials derived from complete given names.\}
-
-\\item\{particle_initials\}\{Initials derived from the
-  recognized surname particles.\}
-
-\\item\{first_norm\}\{Normalized given-name string.\}
-
-\\item\{initials_norm\}\{Normalized combined given-name
-  initials.\}
-\\item\{complete_initials\}\{All initials derived from the
-  given names, including every component of hyphenated
-  given names and explicit initials.\}
-
-\\item\{complete_initials_norm\}\{Normalized form of
-  complete given-name initials.\}
-
-\\item\{particle_initials_norm\}\{Normalized surname
-  particle initials.\}
-
-\\item\{last_norm\}\{Normalized complete surname,
-  including the particle when present.\}
-
-\\item\{last_core_norm\}\{Normalized surname core, 
-    excluding recognized particles and apostrophe prefixes.\}
-
-\\item\{particle_norm\}\{Normalized surname particle.\}
-}\if{html}{\out{</div>}}
-
+\strong{Original and parsed components}
+\itemize{
+\item \code{original}: Original input string, unchanged.
+\item \code{first}: Parsed given-name string, including explicit initials
+when present.
+\item \code{last}: Surname core, excluding any separately identified
+particle.
+\item \code{particle}: Recognized surname particle or apostrophe prefix,
+when present.
+\item \code{suffix}: Recognized name suffix, standardized to forms such
+as \code{Jr}, \code{Sr}, \code{II}, \code{III} or \code{IV}.
 }
 
-Normalized fields are intended for comparison and
-matching. They are not replacements for the original
-or parsed name components.
+\strong{Given names and initials}
+\itemize{
+\item \code{first_name}: First complete given name found. Missing when
+no complete given name is available.
+\item \code{first_initials}: Given-name initials, with one initial per
+token. Explicit initials are preserved; complete given names
+contribute their first letter.
+\item \code{first_initials_explicit}: Initials explicitly present in
+the input.
+\item \code{first_initials_derived}: Initials derived from complete
+given-name tokens, with one initial per token.
+\item \code{complete_initials}: All given-name initials, expanding
+complete hyphenated or multi-component given names into
+their individual initials. Explicit initials are preserved.
+}
 
-Missing and empty input values produce rows whose
-parsed fields are \code{NA}.
+\strong{Particle initials}
+\itemize{
+\item \code{particle_initials}: Initials derived from the recognized
+surname particles.
+}
+
+\strong{Normalized fields}
+
+These fields provide normalized representations intended
+for comparison and matching. They are not replacements for
+the original or parsed name components.
+\itemize{
+\item \code{first_norm}: Normalized given-name string.
+\item \code{initials_norm}: Normalized form of \code{first_initials}.
+\item \code{complete_initials_norm}: Normalized form of
+\code{complete_initials}.
+\item \code{first_initials_explicit_norm}: Normalized form of
+\code{first_initials_explicit}.
+\item \code{first_initials_derived_norm}: Normalized form of
+\code{first_initials_derived}.
+\item \code{particle_initials_norm}: Normalized form of
+\code{particle_initials}.
+\item \code{last_norm}: Normalized complete surname, including the
+particle when present.
+\item \code{last_core_norm}: Normalized surname core, excluding
+recognized particles and apostrophe prefixes.
+\item \code{particle_norm}: Normalized surname particle.
+}
+
+Missing and empty input values produce rows whose parsed
+fields are \code{NA}.
+
+A data frame with one row per input name, containing:
+\itemize{
+\item \code{original}: original input string.
+\item \code{first}, \code{last}, \code{particle}, \code{suffix}: parsed name components.
+\code{first} contains the given-name part, \code{last} the surname core,
+and \code{particle} any recognized leading surname particle.
+\item \code{parse_scenario}: parsing strategy used for the name.
+\item \code{first_name}: first given-name token identified as a complete name.
+\item \code{first_initials}: one initial per given-name token.
+\item \code{complete_initials}: initials including all components of
+hyphenated given names.
+\item \code{first_initials_explicit}: initials explicitly present in the input.
+\item \code{first_initials_derived}: initials derived from complete given names.
+\item \code{particle_initials}: initials of the surname particle.
+\item \code{first_norm}, \code{initials_norm}, \code{complete_initials_norm},
+\code{first_initials_explicit_norm}, \code{first_initials_derived_norm}:
+normalized versions of the corresponding given-name fields.
+\item \code{last_norm}, \code{last_core_norm}, \code{particle_norm}:
+normalized surname fields. \code{last_norm} combines the particle
+and surname core when both are present.
+}
+
+Normalized fields are lowercase ASCII representations with
+punctuation and separators standardized.
 }
 \description{
 Parses bibliographic author names into given names, surname
@@ -114,27 +135,93 @@ The parser recognizes common surname particles, apostrophe
 prefixes, compound given names, explicit initials and suffixes.
 It preserves the original input and provides separate fields
 for parsed components and normalized comparison values.
+
+\strong{Name order}
+
+Comma-separated names are interpreted as surname-first:
+the part before the first comma is the surname field, and
+the part after the comma is the given-name field.
+
+For names without commas, \code{surname_first = "auto"} uses
+two structural clues to detect surname-first order:
+\itemize{
+\item A final sequence of initials, as in \code{"Smith J P"}.
+\item A leading recognized surname particle, as in
+\code{"Van der Berg John"}.
 }
+
+If neither clue is present, the name is interpreted as
+given-first.
+
+\strong{Surname particles}
+
+Recognized particles are extracted from the beginning of
+the surname. They are returned separately from the surname
+core. In given-first names, a recognized particle following
+the initial given-name token can mark the beginning of the
+surname.
+
+Lowercase tokens are also considered potential particles.
+Consequently, some given names may be mistaken for particles.
+
+\strong{Suffixes}
+
+Recognized suffixes are removed before the remaining name
+is parsed. They may occur at the end of either field in
+comma-separated names. Recognized suffixes include \code{Jr},
+\code{Sr}, \code{II}, \code{III} and \code{IV}, with ordinal aliases where
+applicable.
+
+\strong{Initials}
+
+Explicit initials are distinguished from initials derived
+from complete given names. Hyphenated given names may
+contribute more than one initial to \code{complete_initials}.
+
+\strong{Normalization}
+
+Normalized fields are generated by converting characters
+to ASCII, changing case, and standardizing punctuation,
+separators and whitespace. They are intended for comparison
+and matching, not as replacements for the original values.
+}
+\section{Parsing scenarios}{
+
+The \code{parse_scenario} column records the strategy used:
+\itemize{
+\item \code{"comma"}: comma-separated surname-first format.
+\item \code{"given_first"}: given-first interpretation.
+\item \code{"surname_first_initials"}: surname-first detected from
+final initials.
+\item \code{"surname_first_particle"}: surname-first detected from
+a leading particle.
+\item \code{"surname_first_forced"}: surname-first imposed by
+\code{surname_first = "always"}.
+}
+}
+
+\section{Recognized surname particles}{
+
+The default particle list includes:
+}
+
 \examples{
 x <- c(
   "Smith, John A.",
   "O'Connor, Patrick",
   "de la Fontaine, Jean-Pierre",
+  "Van der Berg John",
+  "Van der Berg J, II",
   "WANG Y"
 )
 
 parsed <- parse_names(x)
-
-parsed[c(
-  "original", "first", "particle", "last",
-  "first_initials", "last_norm"
-)]
+parsed[c("original", "first", "particle", "last", "suffix")]
 
 # Force surname-first interpretation without commas.
 parse_names("Wang John", surname_first = "always")
 
 # Preserve missing and empty entries.
 parse_names(c("Smith, John", NA_character_, ""))
-
 
 }
