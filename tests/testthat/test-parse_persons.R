@@ -1,4 +1,5 @@
-# to add => parse_names(c("Van der Berg John", "John Van der Berg", "Van der Berg J.","J. Van der Berg",  "J Van der Berg" ) )
+# to add => parse_names(c("Van der Berg John", "John Van der Berg",
+#  "Van der Berg J.","J. Van der Berg",  "J Van der Berg"))
 
 
 test_that("parse_persons detects leading surname particles", {
@@ -118,8 +119,7 @@ test_that("parse_persons preserves given-first particle parsing", {
 })
 
 test_that("basic author name parsing works", {
-  x <- .parse_persons(
-    c(
+  x <- .parse_persons(c(
       "John Smith",
       "Smith J",
       "Smith J P",
@@ -130,7 +130,7 @@ test_that("basic author name parsing works", {
       "D'Arcy, Jean Pierre",
       "Smith, John, Jr.",
       "Cher"
-    )  )
+    ))
 
   expect_equal(
     x$first,
@@ -282,12 +282,12 @@ test_that("parse_persons preserves given tokens and groups", {
     "WANG Y"
   )
 
-  parsed <- .parse_persons( p )
+  parsed <- .parse_persons(p)
 
  expect_equal(
   parsed$given_tokens,
   c("Jean-Pierre", "René", "John", "A", "Y")
-)
+  )
 
   expect_equal(
     parsed$given_groups,

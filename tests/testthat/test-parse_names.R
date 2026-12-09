@@ -75,15 +75,15 @@ test_that("parse_names distinguishes explicit and derived initials", {
     c("J A", "J A", "A", NA_character_)
   )
 
-expect_equal(
-  out$first_initials_derived,
-  c(NA_character_, NA_character_, "J", "J")
-)
+  expect_equal(
+    out$first_initials_derived,
+    c(NA_character_, NA_character_, "J", "J")
+  )
 
-expect_equal(
-  out$complete_initials,
-  c("J A", "J A", "J A", "J P")
-)
+  expect_equal(
+    out$complete_initials,
+    c("J A", "J A", "J A", "J P")
+  )
 
   # The first complete given name is retained separately.
   expect_equal(
@@ -198,7 +198,7 @@ test_that("initial detection distinguishes initials from uppercase names", {
   )
 })
 
-test_that("compound given names distinguish conventional and complete initials", {
+test_that("given names distinguish conventional and complete initials", {
 
   out <- parse_names(c(
     "Dupont, Jean-Pierre",

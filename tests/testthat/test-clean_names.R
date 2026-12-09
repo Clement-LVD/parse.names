@@ -147,10 +147,7 @@ test_that("nested parentheses are removed", {
 
   expect_identical(
     .clean_names(x),
-    c(
-      "Smith, John",
-"Saqr, Mohammed"
-    )
+    c( "Smith, John", "Saqr, Mohammed")
   )
 })
 

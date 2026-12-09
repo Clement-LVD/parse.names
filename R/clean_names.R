@@ -46,7 +46,8 @@
     stop("`x` must be a character vector.", call. = FALSE)
   }
   # gsub() and trimws() pass NA through; out[] <- keeps names.
-  z <- gsub("[\u00A0\u1680\u2000-\u200A\u202F\u205F\u3000]", " ", x, perl = TRUE)
+  regexx <- "[\u00A0\u1680\u2000-\u200A\u202F\u205F\u3000]"
+  z <- gsub(regexx, " ", x, perl = TRUE)
   z <- gsub("[\u2010-\u2015]", "-", z, perl = TRUE)
   z <- gsub("[\u2018-\u201B\u02BC\uFF07]", "'", z, perl = TRUE)
   repeat {  # nested parentheses: strip innermost groups until stable

@@ -11,8 +11,10 @@
 
 # Tokens made of explicit initials ("J", "J.", "JP", "J.-P.").
 .looks_like_initials <- function(x) {
-  grepl("^[[:upper:]]\\.?$|^[[:upper:]]{2}$|^[[:upper:]](?:[.-][[:upper:]]){1,2}\\.?$",
-        x, perl = TRUE)
+  regexx1 <- "^[[:upper:]]\\.?$|^[[:upper:]]{2}$"
+  regexx2 <- "|^[[:upper:]](?:[.-][[:upper:]]){1,2}\\.?$"
+  full_regexx <- paste0(regexx1, regexx2)
+  grepl(full_regexx, x, perl = TRUE)
 }
 
 # Surname particles: listed, lowercase-initial, or apostrophe prefix ("d'").

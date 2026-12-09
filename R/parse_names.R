@@ -32,14 +32,17 @@
 .parse_unique <- function(p, surname_first, particles) {
   np <- length(p)
   if (!np) {
-    return(structure(rep(list(character()), length(.out_cols)), names = .out_cols))
+    return(structure(rep(list(character()),
+    length(.out_cols)), names = .out_cols))
   }
   parsed <- .parse_persons(p, surname_first, particles)
 
-  res <- c( parsed[c("first", "last", "particle", "suffix", "parse_scenario")],
-    .derive(parsed$given_tokens, parsed$given_groups, np)  )
-  
-  res$particle_initials <- .initials_of(gsub("'", "", res$particle, fixed = TRUE))
+  res <- c(parsed[c("first", "last", "particle",
+                    "suffix", "parse_scenario")],
+           .derive(parsed$given_tokens, parsed$given_groups, np))
+
+  res$particle_initials <- .initials_of(gsub("'", "",
+  res$particle, fixed = TRUE))
   res[names(.norm_map)] <- lapply(res[.norm_map], .normalize_name)
 
   # Complete normalized surname: particle + core when both are present.
@@ -105,7 +108,7 @@
 #'       apostrophe prefix, when present.}
 #'
 #'     \item{suffix}{Recognized name suffix, standardized
-#'       to forms such as `Jr`, `Sr`, `II`, `III` or `IV`.} 
+#'       to forms such as `Jr`, `Sr`, `II`, `III` or `IV`.}
 #'
 #'     \item{first_name}{First complete given name found.
 #'       Missing when no complete given name is available.}
@@ -146,7 +149,7 @@
 #'     \item{last_norm}{Normalized complete surname,
 #'       including the particle when present.}
 #'
-#'     \item{last_core_norm}{Normalized surname core, 
+#'     \item{last_core_norm}{Normalized surname core,
 #'         excluding recognized particles and apostrophe prefixes.}
 #'
 #'     \item{particle_norm}{Normalized surname particle.}
@@ -186,8 +189,8 @@ parse_names <- function(x, surname_first = "auto", particles = .particles) {
   if (!is.character(x)) {
     stop("`x` must be a character vector.", call. = FALSE)
   }
-surname_first <- match.arg(surname_first, c("auto", "always", "never"))
-  
+  surname_first <- match.arg(surname_first, c("auto", "always", "never"))
+
   # Clean and parse each distinct name once; NA and empty names keep NA rows.
   ux <- unique(x)
   cu <- .clean_names(ux)
@@ -195,7 +198,8 @@ surname_first <- match.arg(surname_first, c("auto", "always", "never"))
   idx <- match(cu, p)[match(x, ux)]
 
   res <- .parse_unique(p, surname_first, particles)
-  out <- data.frame(original = x, lapply(res, `[`, idx), stringsAsFactors = FALSE)
+  records <- lapply(res, `[`, idx)
+  out <- data.frame(original = x, records, stringsAsFactors = FALSE)
   names(out$original) <- names(x)
   out
 }

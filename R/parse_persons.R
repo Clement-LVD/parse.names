@@ -54,8 +54,8 @@
   n <- length(tok)
 
   if (n == 0L) {
-  return(list( given = logical(), parse_scenario = rep(NA_character_, np) ))
-}
+    return(list(given = logical(), parse_scenario = rep(NA_character_, np)))
+  }
 
   nt <- tabulate(nm, np)[nm]
   first <- !duplicated(nm)
@@ -97,12 +97,12 @@
 
   # Given-first: boundary is the first particle followed
   # by at least one non-particle token.
-b <- if (length(nm) == 0L || surname_first == "never") {
-  integer()
-} else {
-  i <- which(part & !first & after > 0L)
-  i[!duplicated(nm[i])]
-}
+  b <- if (length(nm) == 0L || surname_first == "never") {
+    integer()
+  } else {
+    i <- which(part & !first & after > 0L)
+    i[!duplicated(nm[i])]
+  }
 
   boundary <- rep(NA_integer_, np)
   boundary[nm[b]] <- b
@@ -120,9 +120,11 @@ b <- if (length(nm) == 0L || surname_first == "never") {
   given[sf_particle_applied & last] <- TRUE
 
   given[plain & !sf] <- gf[plain & !sf]
-  # In comma names, a trailing initial after a leading surname particle  belongs to the given name.
+  # In comma names, a trailing initial after a leading surname
+  # particle  belongs to the given name.
   given[sf_comma_particle & last & ini] <- TRUE
-    # Record the selected parsing scenario, once per name.
+
+  # Record the selected parsing scenario, once per name.
   parse_scenario <- rep(NA_character_, np)
 
   sf_initials_name <- sf_initials[first]
@@ -234,7 +236,7 @@ b <- if (length(nm) == 0L || surname_first == "never") {
   tok <- tk$tok[keep]
   nm <- tk$nm[keep]
 
-  parsed <- .given_mask( tok, nm, tk$fd[keep], hc, surname_first, particles, np )
+  parsed <- .given_mask(tok, nm, tk$fd[keep], hc, surname_first, particles, np)
   given <- parsed$given
   parse_scenario <- parsed$parse_scenario
 

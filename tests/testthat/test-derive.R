@@ -1,5 +1,3 @@
- 
-
 
 test_that(".derive distinguishes conventional and complete initials", {
   nodot <- c(

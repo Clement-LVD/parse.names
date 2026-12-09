@@ -1,14 +1,17 @@
 # First letter of every word / hyphen component: "Jean-Pierre" -> "J P".
 .initials_of <- function(x) {
-  x <- gsub("(^|\\s)(\\S)\\S*", "\\1\\2", gsub("-", " ", x, fixed = TRUE), perl = TRUE)
+
+  x <- gsub("(^|\\s)(\\S)\\S*", "\\1\\2",
+            gsub("-", " ", x, fixed = TRUE), perl = TRUE)
   trimws(gsub("\\s+", " ", x))
 }
 
 # First names and initials from the given-name tokens (grp = name index).
 .derive <- function(nodot, grp, np) {
   ini <- .looks_like_initials(nodot)
-  expl <- gsub("(.)(?=.)", "\\1 ", gsub("[^[:alpha:]]", "", nodot), perl = TRUE) # "JP" -> "J P"
-  one <- substring(nodot, 1L, 1L)                                               # one initial per token
+  expl <- gsub("(.)(?=.)", "\\1 ",
+    gsub("[^[:alpha:]]", "", nodot), perl = TRUE) # JP -> J P
+  one <- substring(nodot, 1L, 1L)  # one initial per token
   pick <- function(x, sel) .collapse(x[sel], grp[sel], np)
   every <- !logical(length(nodot))
 
