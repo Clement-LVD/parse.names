@@ -234,57 +234,24 @@ parse_names(x)
 
 ### Name parsing rules
 
-``` r
-
-examples <- data.frame(
-  situation = c(
-    "Comma-separated",
-    "Comma-separated with particles",
-    "Given-first",
-    "Surname-first with initials",
-    "Surname-first with leading particle",
-    "Given-first with particles",
-    "Apostrophe prefix",
-    "Suffix"
-  ),
-  input = c(
-    "Smith, John A.",
-    "de la Fontaine, Jean",
-    "John Smith",
-    "Smith J P",
-    "Van der Berg John",
-    "Jean van der Berg",
-    "O'Connor, Patrick",
-    "Smith, John Jr."
-  )
-)
-
-parsed <- parse_names(examples$input)
- 
- data.frame(
-  situation = examples$situation,
-  input = examples$input,
-  parsed[c("first", "particle", "last")]
-  )
-#>                             situation                input   first particle
-#> 1                     Comma-separated       Smith, John A.  John A     <NA>
-#> 2      Comma-separated with particles de la Fontaine, Jean    Jean    de la
-#> 3                         Given-first           John Smith    John     <NA>
-#> 4         Surname-first with initials            Smith J P     J P     <NA>
-#> 5 Surname-first with leading particle    Van der Berg John    John  Van der
-#> 6          Given-first with particles    Jean van der Berg    Jean  van der
-#> 7                   Apostrophe prefix    O'Connor, Patrick Patrick       O'
-#> 8                              Suffix      Smith, John Jr.    John     <NA>
-#>       last
-#> 1    Smith
-#> 2 Fontaine
-#> 3    Smith
-#> 4    Smith
-#> 5     Berg
-#> 6     Berg
-#> 7   Connor
-#> 8    Smith
-```
+    #>                             situation                input   first particle
+    #> 1                     Comma-separated       Smith, John A.  John A     <NA>
+    #> 2      Comma-separated with particles de la Fontaine, Jean    Jean    de la
+    #> 3                         Given-first           John Smith    John     <NA>
+    #> 4         Surname-first with initials            Smith J P     J P     <NA>
+    #> 5 Surname-first with leading particle    Van der Berg John    John  Van der
+    #> 6          Given-first with particles    Jean van der Berg    Jean  van der
+    #> 7                   Apostrophe prefix    O'Connor, Patrick Patrick       O'
+    #> 8                              Suffix      Smith, John Jr.    John     <NA>
+    #>       last
+    #> 1    Smith
+    #> 2 Fontaine
+    #> 3    Smith
+    #> 4    Smith
+    #> 5     Berg
+    #> 6     Berg
+    #> 7   Connor
+    #> 8    Smith
 
 Particle recognition is case-insensitive and also considers lowercase
 tokens as potential particles. Only particles at the beginning of the
