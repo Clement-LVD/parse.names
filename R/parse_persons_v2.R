@@ -42,6 +42,7 @@
 # - plain names, surname first: the trailing run of initials;
 # - plain names, given name first: everything before the first particle
 #   that is followed by a surname core, else everything but the last token.
+
 .given_mask <- function(tok, nm, fd, hc, surname_first, particles, np) {
   n <- length(tok)
   nt <- tabulate(nm, np)[nm]
@@ -53,29 +54,60 @@
   ini <- .looks_like_initials(tok)
   last_ini <- logical(np)
   last_ini[nm[last]] <- ini[last]
-  sf <- plain & (surname_first == "yes" |
-                   (surname_first == "auto" & last_ini[nm]))
 
-  # Surname first: keep at least one surname token, at least one given token.
+  part <- .is_particle(tok, particles)
+
+  # Count non-particle tokens from the current position
+  # to the end of each name.
+  after <- rev(.grp_cumsum(rev(!part), rev(nm)))
+
+  # Detect a leading particle and propagate the flag to all
+  # tokens belonging to the same name.
+  leading_particle <- logical(np)
+  i <- which(first & part & after >= 2L)
+  leading_particle[nm[i]] <- TRUE
+  leading_particle <- leading_particle[nm]
+
+  sf <- plain & (
+    surname_first == "yes" |
+      (
+        surname_first == "auto" &
+          (last_ini[nm] | leading_particle)
+      )
+  )
+
+  # Surname-first: trailing initials are given names.
   tr <- .trail_run(ini, nm)
   ntr <- tabulate(nm[tr], np)[nm]
   tr[first & ntr == nt] <- FALSE
   tr[last & ntr == 0L] <- TRUE
 
-  # Given name first: boundary = first particle (not in first position)
-  # that is followed by at least one non-particle token.
-  part <- .is_particle(tok, particles)
-  after <- rev(.grp_cumsum(rev(!part), rev(nm)))
+  # Given-first: boundary is the first particle followed
+  # by at least one non-particle token.
   b <- which(part & !first & after > 0L)
   b <- b[!duplicated(nm[b])]
+
   boundary <- rep(NA_integer_, np)
   boundary[nm[b]] <- b
-  gf <- ifelse(is.na(boundary[nm]), !last, seq_len(n) < boundary[nm])
+
+  gf <- ifelse(
+    is.na(boundary[nm]),
+    !last,
+    seq_len(n) < boundary[nm]
+  )
 
   given[sf] <- tr[sf]
+
+  # With a leading surname particle, the final token is a given name.
+  sf_particle <- sf & leading_particle
+  given[sf_particle & last] <- TRUE
+
   given[plain & !sf] <- gf[plain & !sf]
+
   given
 }
+
+
 
 # Which surname tokens are particles: the leading run of particle tokens,
 # provided at least one surname core token remains. After a comma, a single

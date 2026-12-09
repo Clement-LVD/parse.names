@@ -1,4 +1,122 @@
 # to add => parse_names(c("Van der Berg John", "John Van der Berg", "Van der Berg J.","J. Van der Berg",  "J Van der Berg" ) )
+
+
+test_that("parse_persons detects leading surname particles", {
+
+  x <- c(
+    "Van der Berg Jean",
+    "Van den Berg Jean",
+    "De la Cruz Jean",
+    "De Vries Jean",
+    "Le Goia Jean",
+    "Del Toro Jean",
+    "Della Rovere Jean",
+    "de Martin Jean",
+    "O'Connor Jean"
+  )
+
+  out <- parse_names(x)
+
+  expect_equal(
+    out$first,
+    rep("Jean", length(x))
+  )
+
+  expect_equal(
+    out$particle,
+    c(
+      "Van der",
+      "Van den",
+      "De la",
+      "De",
+      "Le",
+      "Del",
+      "Della",
+      "de",
+      "O'"
+    )
+  )
+
+  expect_equal(
+    out$last,
+    c(
+      "Berg",
+      "Berg",
+      "Cruz",
+      "Vries",
+      "Goia",
+      "Toro",
+      "Rovere",
+      "Martin",
+      "Connor"
+    )
+  )
+})
+
+# particle detection as an indice of last name :
+test_that("parse_persons detects name order with leading surname particles", {
+
+  x <- c(
+    "Van der Berg John",
+    "John Van der Berg",
+    "Van der Berg J.",
+    "J. Van der Berg",
+    "J Van der Berg"
+  )
+
+  out <- parse_names(x)
+
+  expect_equal(
+    out$first,
+    c("John", "John", "J", "J", "J")
+  )
+
+  expect_equal(
+    out$particle,
+    rep("Van der", 5)
+  )
+
+  expect_equal(
+    out$last,
+    rep("Berg", 5)
+  )
+})
+
+
+test_that("parse_persons preserves given-first particle parsing", {
+
+  x <- c(
+    "Jean Van der Berg",
+    "Jean Van den Berg",
+    "Jean De la Cruz",
+    "Jean De Vries",
+    "Jean Le Goia",
+    "Jean Del Toro",
+    "Jean Della Rovere",
+    "Jean de Martin",
+    "Jean O'Connor"
+  )
+
+  out <- parse_names(x)
+
+  expect_equal(out$first, rep("Jean", length(x)))
+
+  expect_equal(
+    out$particle,
+    c(
+      "Van der",
+      "Van den",
+      "De la",
+      "De",
+      "Le",
+      "Del",
+      "Della",
+      "de",
+      "O'"
+    )
+  )
+})
+
 test_that("basic author name parsing works", {
   x <- .parse_persons(
     c(

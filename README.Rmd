@@ -50,13 +50,7 @@ authors <- c(
 
 parsed <- parse_names(authors)
 
-parsed[c(
-  "original",
-  "first",
-  "particle",
-  "last",
-  "first_initials"
-)]
+str(parsed)
 ```
 
 The parser handles, among other cases:
