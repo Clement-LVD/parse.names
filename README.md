@@ -184,7 +184,7 @@ str(parsed_variants)
 
 These records do not contain the same information, but their normalized
 initials can help identify them as potential variants of the same name
-(i.e. `last` & `complete_initials_norm` are similar).
+(e.g., `last_core_norm` & `complete_initials_norm` are similar).
 
 **Complete examples.**
 
@@ -313,19 +313,29 @@ For example, an ambiguous form will be : “Lucia Olivera de Pereira”
 
 ``` r
 
-parse_names("Lucia Olivera de Pereira")[  , c("original", "first", "particle", "last", "complete_initials_norm") ]
-#>                   original         first particle    last
-#> 1 Lucia Olivera de Pereira Lucia Olivera       de Pereira
+tricky_forms <- c("Lucia Olivera de Pereira", "Olivera de Pereira, Luciana", "Olivera de Pereira, L.")
+
+parse_names(tricky_forms)[  , c("original", "first", "particle", "last_core_norm", "complete_initials_norm") ]
+#>                      original         first particle     last_core_norm
+#> 1    Lucia Olivera de Pereira Lucia Olivera       de            pereira
+#> 2 Olivera de Pereira, Luciana       Luciana     <NA> olivera de pereira
+#> 3      Olivera de Pereira, L.             L     <NA> olivera de pereira
 #>   complete_initials_norm
 #> 1                    l o
+#> 2                      l
+#> 3                      l
 ```
 
-This produces `first = "Lucia Olivera"` and `last = "Pereira"`. If
-“Olivera de Pereira” is the actual surname, this parsing is incorrect.
+If “Olivera de Pereira” is the actual surname, the “Lucia Olivera de
+Pereira” form in the example above will be parsed incorrectly : the name
+will be interpreted as following the particle ‘de’. On the contrary, the
+other forms will be parsed correctly, as the first name comes after a
+comma.
 
-However, if a particle occurs within a compound given name rather than
-in the surname, the parser cannot reliably distinguish the two
-situations from the string alone.
+where there is no information on the position of the first names (e.g. a
+comma), if a particle occurs within a compound given name rather than in
+the surname, the parser cannot reliably distinguish the two situations
+from the string alone.
 
 **Ambiguous name order.**
 
