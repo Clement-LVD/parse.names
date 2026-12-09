@@ -42,7 +42,6 @@
 # - plain names, surname first: the trailing run of initials;
 # - plain names, given name first: everything before the first particle
 #   that is followed by a surname core, else everything but the last token.
-
 .given_mask <- function(tok, nm, fd, hc, surname_first, particles, np) {
   n <- length(tok)
   nt <- tabulate(nm, np)[nm]
@@ -68,13 +67,11 @@
   leading_particle[nm[i]] <- TRUE
   leading_particle <- leading_particle[nm]
 
-  sf <- plain & (
-    surname_first == "yes" |
-      (
-        surname_first == "auto" &
-          (last_ini[nm] | leading_particle)
-      )
-  )
+  # Determine surname-first parsing.
+  sf_initials <- plain & surname_first == "auto" & last_ini[nm]
+  sf_particle <- plain & surname_first == "auto" & leading_particle
+  sf_forced <- plain & surname_first == "yes"
+  sf <- sf_initials | sf_particle | sf_forced
 
   # Surname-first: trailing initials are given names.
   tr <- .trail_run(ini, nm)
@@ -99,13 +96,29 @@
   given[sf] <- tr[sf]
 
   # With a leading surname particle, the final token is a given name.
-  sf_particle <- sf & leading_particle
-  given[sf_particle & last] <- TRUE
+  sf_particle_applied <- sf & leading_particle
+  given[sf_particle_applied & last] <- TRUE
 
   given[plain & !sf] <- gf[plain & !sf]
 
-  given
+  # Record the selected parsing scenario, once per name.
+  parse_scenario <- rep(NA_character_, np)
+
+  parse_scenario[hc] <- "comma"
+  parse_scenario[sf_initials] <- "surname_first_initials"
+  parse_scenario[sf_particle & !sf_initials] <- "surname_first_particle"
+  parse_scenario[sf_forced & !sf_initials & !sf_particle] <-
+    "surname_first_forced"
+
+  remaining <- is.na(parse_scenario)
+  parse_scenario[remaining] <- "given_first"
+
+  list(
+    given = given,
+    parse_scenario = parse_scenario
+  )
 }
+
 
 
 
@@ -126,6 +139,87 @@
 }
 
 # Parse a batch of distinct, non-empty names, fully vectorized over tokens.
+#' Parse a Batch of Person Names
+#'
+#' Parse a vector of distinct person names into given names, surname
+#' particles, surnames, and suffixes. The function supports comma-separated
+#' and plain name formats, and detects name order according to the
+#' `surname_first` setting.
+#'
+#' Parsing is vectorized over tokens and returns one result per input name.
+#' The selected parsing strategy is recorded in `parse_scenario`.
+#'
+#' @param p Character vector of distinct, non-empty person names.
+#' @param surname_first Character string specifying how surname-first
+#'   names are handled:
+#'   \describe{
+#'     \item{"auto"}{Automatically detects surname-first forms when the
+#'       final token consists of initials or when the name begins with
+#'       a recognized surname particle.}
+#'     \item{"yes"}{Treats plain names as surname-first.}
+#'     \item{"no"}{Treats plain names as given-first.}
+#'   }
+#'   Comma-separated names are parsed independently of this setting.
+#' @param particles Character vector of recognized surname particles.
+#'   Defaults to the package's internal particle list.
+#'
+#' @return A list containing:
+#' \describe{
+#'   \item{first}{Parsed given names, including initials when present.}
+#'   \item{particle}{Recognized surname particles.}
+#'   \item{last}{Surname core, excluding particles.}
+#'   \item{suffix}{Standardized name suffix, when recognized.}
+#'   \item{parse_scenario}{Selected parsing strategy:
+#'     \code{"comma"}, \code{"given_first"},
+#'     \code{"surname_first_initials"},
+#'     \code{"surname_first_particle"}, or
+#'     \code{"surname_first_forced"}.}
+#'   \item{given_tokens}{Vector of parsed given-name tokens.}
+#'   \item{given_groups}{Input indices identifying the name associated
+#'     with each given-name token.}
+#' }
+#'
+#' @details
+#' The function assumes that input names are distinct and non-empty.
+#' Input validation, deduplication, and handling of missing or empty
+#' strings are performed by higher-level functions.
+#'
+#' Recognized suffixes include Jr, Sr, II, III, and IV, as well as
+#' common ordinal variants.
+#'
+#' In automatic mode, surname-first detection uses two main signals:
+#' trailing initials and leading surname particles. When both signals
+#' are present, the trailing-initials scenario takes precedence.
+#'
+#' The \code{parse_scenario} field records the strategy selected by
+#' the parser; it does not measure parsing confidence or determine
+#' whether the input actually represents a person.
+#'
+#' @examples
+#' # Given-first names
+#' .parse_persons(c(
+#'   "John Smith",
+#'   "Jean de Gaulle",
+#'   "Jean van der Berg"
+#' ))
+#'
+#' # Surname-first names with trailing initials
+#' .parse_persons(c(
+#'   "Smith J",
+#'   "Van der Berg J."
+#' ))
+#'
+#' # Surname-first names detected from leading particles
+#' .parse_persons(c( "Van der Berg Jean",  "De la Cruz Jean"  ))
+#'
+#' # Comma-separated names and suffixes
+#' .parse_persons(c(
+#'   "Smith, John A.",
+#'   "O'Connor, Patrick",
+#'   "Smith, John, Jr."
+#' ))
+#'
+#' @keywords internal
 .parse_persons <- function(p, surname_first = "auto", particles = .particles) {
   np <- length(p)
   hc <- grepl(",", p, fixed = TRUE)
@@ -140,7 +234,13 @@
   tok <- tk$tok[keep]
   nm <- tk$nm[keep]
 
-  given <- .given_mask(tok, nm, tk$fd[keep], hc, surname_first, particles, np)
+    parsed <- .given_mask(
+    tok, nm, tk$fd[keep], hc, surname_first, particles, np
+  )
+
+  given <- parsed$given
+  parse_scenario <- parsed$parse_scenario
+
   part <- .particle_mask(tok, nm, given, hc, particles, np)
   core <- !given & !part
   nodot <- gsub(".", "", tok[given], fixed = TRUE)
@@ -150,6 +250,7 @@
     particle = .collapse(tok[part], nm[part], np),
     last = .collapse(tok[core], nm[core], np),
     suffix = suffix,
+    parse_scenario = parse_scenario,
     given_tokens = nodot,
     given_groups = nm[given]
   )
