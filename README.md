@@ -92,38 +92,9 @@ str(parsed)
 ```
 
 The output preserves the original input and provides several
-complementary representations of each name.
-
-**Name order detection.** Names containing a comma are always
-interpreted as surname-first, independently of the surname_first
-argument. The `parse_scenario` column records the parsing strategy
-selected for each name : “comma” (comma-separated surname-first format),
-“given_first”, “surname_first_initials” (surname-first is detected from
-final initials), “surname_first_particle” (surname-first is detected
-from a leading particle), “surname_first_forced” (surname-first imposed
-by surname_first = “always” parameter).
-
-**surname_first parameter.** For names without commas, the parameter
-`surname_first` controls how the parser determines the boundary between
-given names and the surname.
-
-| Value (`surname_first` parameter) | Behaviour |
-|----|----|
-| “auto” (default) | Automatically detects surname-first forms from final initials or a leading surname particle. Otherwise, uses given-first order. |
-| “always” | Forces surname-first interpretation for all names without commas. |
-| “never” | Forces given-first interpretation for all names without commas. |
-
-The automatic mode relies on structural clues in the name:
-
-- Final initials: a name ending in one or more initials is interpreted
-  as surname-first. For example, “Smith J P”.
-
-- Leading surname particles: a name beginning with a recognized surname
-  particle is interpreted as surname-first. For example, “Van der Berg
-  John”.
-
-These rules are heuristic. The written form alone does not always make
-the name order unambiguous.
+complementary representations of each name. Normalization standardizes
+case, accents, separators and punctuation to facilitate comparison.
+Original and parsed components remain available separately.
 
 **Parsed and normalized fields.** The returned data frame preserves the
 original input and provides several complementary representations.
@@ -143,9 +114,37 @@ original input and provides several complementary representations.
 | `particle_norm` | Normalized surname particle |
 | `*_norm` | Normalized values intended for comparison |
 
-Normalization standardizes case, accents, separators and punctuation to
-facilitate comparison. Original and parsed components remain available
-separately.
+The `parse_scenario` column records the parsing strategy selected for
+each name : “comma” (comma-separated surname-first format),
+“given_first”, “surname_first_initials” (surname-first is detected from
+final initials), “surname_first_particle” (surname-first is detected
+from a leading particle), “surname_first_forced” (surname-first imposed
+by surname_first = “always” parameter).
+
+**Name order detection.** TODO
+
+**Surname.** Names containing a comma are always interpreted as
+surname-first, independently of the surname_first argument. For names
+without commas, the parameter `surname_first` controls how the parser
+determines the boundary between given names and the surname.
+
+| Value (`surname_first` parameter) | Behaviour |
+|----|----|
+| “auto” (default) | Automatically detects surname-first forms from final initials or a leading surname particle. Otherwise, uses given-first order. |
+| “always” | Forces surname-first interpretation for all names without commas. |
+| “never” | Forces given-first interpretation for all names without commas. |
+
+The automatic mode relies on structural clues in the name:
+
+- Final initials: a name ending in one or more initials is interpreted
+  as surname-first. For example, “Smith J P”.
+
+- Leading surname particles: a name beginning with a recognized surname
+  particle is interpreted as surname-first. For example, “Van der Berg
+  John”.
+
+These rules are heuristic. The written form alone does not always make
+the name order unambiguous.
 
 **Comparing name variants.** A useful feature for bibliographic data
 processing is the distinction between initials explicitly supplied by a
