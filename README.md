@@ -271,9 +271,6 @@ For example, if the accent in the given name “Lé” is missing from the
 source, the unaccented token “Le” may be mistaken for a surname particle
 in “C. Le Tran”.
 
-The parser then returns `first = "C"`, `particle = "Le"` and
-`last = "Tran"`, although “Le” may actually be part of the given name.
-
 ``` r
 
 parse_names(c("C. Le Tran", "Le Tran"))[  , c("original", "first", "particle", "last", "complete_initials_norm") ]
@@ -281,6 +278,9 @@ parse_names(c("C. Le Tran", "Le Tran"))[  , c("original", "first", "particle", "
 #> 1 C. Le Tran     C       Le Tran                      c
 #> 2    Le Tran    Le     <NA> Tran                      l
 ```
+
+Herabove the parser returns `first = "C"`, `particle = "Le"` and
+`last = "Tran"`, although “Le” may actually be part of the given name.
 
 **Particles used within given names.** For given-first names, the first
 recognized particle after the first token marks the beginning of the
