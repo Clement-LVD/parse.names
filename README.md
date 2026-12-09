@@ -257,24 +257,24 @@ parse_names(x)
 
 ### Name parsing rules
 
-    #>                             situation                input   first particle
-    #> 1                     Comma-separated       Smith, John A.  John A     <NA>
-    #> 2      Comma-separated with particles de la Fontaine, Jean    Jean    de la
-    #> 3                         Given-first           John Smith    John     <NA>
-    #> 4         Surname-first with initials            Smith J P     J P     <NA>
-    #> 5 Surname-first with leading particle    Van der Berg John    John  Van der
-    #> 6          Given-first with particles    Jean van der Berg    Jean  van der
-    #> 7                   Apostrophe prefix    O'Connor, Patrick Patrick       O'
-    #> 8                              Suffix      Smith, John Jr.    John     <NA>
-    #>       last
-    #> 1    Smith
-    #> 2 Fontaine
-    #> 3    Smith
-    #> 4    Smith
-    #> 5     Berg
-    #> 6     Berg
-    #> 7   Connor
-    #> 8    Smith
+    #>                  input   first particle     last
+    #> 1       Smith, John A.  John A     <NA>    Smith
+    #> 2 de la Fontaine, Jean    Jean    de la Fontaine
+    #> 3           John Smith    John     <NA>    Smith
+    #> 4            Smith J P     J P     <NA>    Smith
+    #> 5    Van der Berg John    John  Van der     Berg
+    #> 6    Jean van der Berg    Jean  van der     Berg
+    #> 7    O'Connor, Patrick Patrick       O'   Connor
+    #> 8      Smith, John Jr.    John     <NA>    Smith
+    #>                             situation
+    #> 1                     Comma-separated
+    #> 2      Comma-separated with particles
+    #> 3                         Given-first
+    #> 4         Surname-first with initials
+    #> 5 Surname-first with leading particle
+    #> 6          Given-first with particles
+    #> 7                   Apostrophe prefix
+    #> 8                              Suffix
 
 Particle recognition is case-insensitive and also considers lowercase
 tokens as potential particles. Only particles at the beginning of the

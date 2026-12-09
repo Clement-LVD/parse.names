@@ -173,9 +173,9 @@ examples <- data.frame(
 parsed <- parse_names(examples$input)
  
  data.frame(
-  situation = examples$situation,
   input = examples$input,
-  parsed[c("first", "particle", "last")]
+  parsed[c("first", "particle", "last")],
+  situation = examples$situation 
   )
 
 ```
