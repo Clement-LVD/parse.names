@@ -79,8 +79,8 @@
 #'   \describe{
 #'     \item{"auto"}{Automatically detects surname-first forms
 #'       when the final token consists of initials.}
-#'     \item{"yes"}{Treats names without commas as surname-first.}
-#'     \item{"no"}{Treats names without commas as given-name-first.}
+#'     \item{"always"}{Treats plain names as surname-first.}
+#'     \item{"never"}{Treats plain names as given-first.}
 #'   }
 #'   Names containing commas are always interpreted as
 #'   surname-first.
@@ -105,10 +105,7 @@
 #'       apostrophe prefix, when present.}
 #'
 #'     \item{suffix}{Recognized name suffix, standardized
-#'       to forms such as `Jr`, `Sr`, `II`, `III` or `IV`.}
-#'
-#'     \item{type}{Name type. Currently set to `"person"`
-#'       for every non-missing, non-empty input.}
+#'       to forms such as `Jr`, `Sr`, `II`, `III` or `IV`.} 
 #'
 #'     \item{first_name}{First complete given name found.
 #'       Missing when no complete given name is available.}
@@ -178,7 +175,7 @@
 #' )]
 #'
 #' # Force surname-first interpretation without commas.
-#' parse_names("Wang John", surname_first = "yes")
+#' parse_names("Wang John", surname_first = "always")
 #'
 #' # Preserve missing and empty entries.
 #' parse_names(c("Smith, John", NA_character_, ""))
@@ -189,8 +186,8 @@ parse_names <- function(x, surname_first = "auto", particles = .particles) {
   if (!is.character(x)) {
     stop("`x` must be a character vector.", call. = FALSE)
   }
-  surname_first <- match.arg(surname_first, c("auto", "yes", "no"))
-
+surname_first <- match.arg(surname_first, c("auto", "always", "never"))
+  
   # Clean and parse each distinct name once; NA and empty names keep NA rows.
   ux <- unique(x)
   cu <- .clean_names(ux)

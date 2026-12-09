@@ -16,8 +16,8 @@ One of:
 \describe{
 \item{"auto"}{Automatically detects surname-first forms
 when the final token consists of initials.}
-\item{"yes"}{Treats names without commas as surname-first.}
-\item{"no"}{Treats names without commas as given-name-first.}
+\item{"always"}{Treats plain names as surname-first.}
+\item{"never"}{Treats plain names as given-first.}
 }
 Names containing commas are always interpreted as
 surname-first.}
@@ -43,23 +43,20 @@ following columns:
   apostrophe prefix, when present.\}
 
 \\item\{suffix\}\{Recognized name suffix, standardized
-  to forms such as `Jr`, `Sr`, `II`, `III` or `IV`.\}
-
-\\item\{type\}\{Name type. Currently set to `"person"`
-  for every non-missing, non-empty input.\}
+  to forms such as `Jr`, `Sr`, `II`, `III` or `IV`.\} 
 
 \\item\{first_name\}\{First complete given name found.
   Missing when no complete given name is available.\}
 
-\\item\{first_initials\}\{Combined given-name initials,
-  including explicit initials and initials derived
-  from complete given names.\}
+\\item\{first_initials\}\{Conventional given-name initials,
+  with one initial per given-name token.\}
 
 \\item\{first_initials_explicit\}\{Initials explicitly
   present in the input.\}
 
-\\item\{first_initials_derived\}\{Initials derived from
-  complete given names.\}
+\\item\{first_initials_derived\}\{Conventional initials
+  derived from complete given names, with one initial
+  per token.\}
 
 \\item\{first_initials_explicit_norm\}\{Normalized form
   of the explicit given-name initials.\}
@@ -74,6 +71,12 @@ following columns:
 
 \\item\{initials_norm\}\{Normalized combined given-name
   initials.\}
+\\item\{complete_initials\}\{All initials derived from the
+  given names, including every component of hyphenated
+  given names and explicit initials.\}
+
+\\item\{complete_initials_norm\}\{Normalized form of
+  complete given-name initials.\}
 
 \\item\{particle_initials_norm\}\{Normalized surname
   particle initials.\}
@@ -81,8 +84,8 @@ following columns:
 \\item\{last_norm\}\{Normalized complete surname,
   including the particle when present.\}
 
-\\item\{last_core_norm\}\{Normalized surname core,
-  excluding the particle.\}
+\\item\{last_core_norm\}\{Normalized surname core, 
+    excluding recognized particles and apostrophe prefixes.\}
 
 \\item\{particle_norm\}\{Normalized surname particle.\}
 }\if{html}{\out{</div>}}
@@ -128,7 +131,7 @@ parsed[c(
 )]
 
 # Force surname-first interpretation without commas.
-parse_names("Wang John", surname_first = "yes")
+parse_names("Wang John", surname_first = "always")
 
 # Preserve missing and empty entries.
 parse_names(c("Smith, John", NA_character_, ""))

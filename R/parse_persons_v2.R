@@ -23,19 +23,27 @@
 # Rows of the suffix tokens to drop: the last given token after a comma
 # (needs 2 tokens if the surname field is empty), else the last token of
 # the surname field (needs 2 tokens).
+
 .suffix_rows <- function(is_suf, nm, fd, np) {
   ns <- tabulate(nm[fd == 1L], np)
   ng <- tabulate(nm[fd > 1L], np)
+
   last_of <- function(sel) {
     i <- which(sel)
     i[!duplicated(nm[i], fromLast = TRUE)]
   }
+
+  # Suffix after the comma: remove the last token of the second field.
   g <- last_of(fd > 1L)
-  g <- g[is_suf[g] & ng[nm[g]] >= 1L + (ns[nm[g]] == 0L)]
+  g <- g[is_suf[g] & ng[nm[g]] >= 1L]
+
+  # Suffix in the first field: retain at least one surname token.
   s <- last_of(fd == 1L)
-  s <- s[is_suf[s] & ns[nm[s]] >= 2L & !nm[s] %in% nm[g]]
+  s <- s[is_suf[s] & ns[nm[s]] >= 2L]
+
   c(g, s)
 }
+
 
 # Which tokens are given names.
 # - comma names: everything after the first comma;
@@ -44,6 +52,11 @@
 #   that is followed by a surname core, else everything but the last token.
 .given_mask <- function(tok, nm, fd, hc, surname_first, particles, np) {
   n <- length(tok)
+
+  if (n == 0L) {
+  return(list( given = logical(), parse_scenario = rep(NA_character_, np) ))
+}
+
   nt <- tabulate(nm, np)[nm]
   first <- !duplicated(nm)
   last <- !duplicated(nm, fromLast = TRUE)
@@ -67,10 +80,13 @@
   leading_particle[nm[i]] <- TRUE
   leading_particle <- leading_particle[nm]
 
+  # Comma-separated names with a leading surname particle.
+  sf_comma_particle <- hc[nm] & leading_particle
+
   # Determine surname-first parsing.
   sf_initials <- plain & surname_first == "auto" & last_ini[nm]
   sf_particle <- plain & surname_first == "auto" & leading_particle
-  sf_forced <- plain & surname_first == "yes"
+  sf_forced <- plain & surname_first == "always"
   sf <- sf_initials | sf_particle | sf_forced
 
   # Surname-first: trailing initials are given names.
@@ -81,8 +97,12 @@
 
   # Given-first: boundary is the first particle followed
   # by at least one non-particle token.
-  b <- which(part & !first & after > 0L)
-  b <- b[!duplicated(nm[b])]
+b <- if (length(nm) == 0L || surname_first == "never") {
+  integer()
+} else {
+  i <- which(part & !first & after > 0L)
+  i[!duplicated(nm[i])]
+}
 
   boundary <- rep(NA_integer_, np)
   boundary[nm[b]] <- b
@@ -100,7 +120,8 @@
   given[sf_particle_applied & last] <- TRUE
 
   given[plain & !sf] <- gf[plain & !sf]
-
+  # In comma names, a trailing initial after a leading surname particle  belongs to the given name.
+  given[sf_comma_particle & last & ini] <- TRUE
     # Record the selected parsing scenario, once per name.
   parse_scenario <- rep(NA_character_, np)
 
@@ -159,8 +180,8 @@
 #'     \item{"auto"}{Automatically detects surname-first forms when the
 #'       final token consists of initials or when the name begins with
 #'       a recognized surname particle.}
-#'     \item{"yes"}{Treats plain names as surname-first.}
-#'     \item{"no"}{Treats plain names as given-first.}
+#'     \item{"always"}{Treats plain names as surname-first.}
+#'     \item{"never"}{Treats plain names as given-first.}
 #'   }
 #'   Comma-separated names are parsed independently of this setting.
 #' @param particles Character vector of recognized surname particles.
@@ -197,30 +218,6 @@
 #' The \code{parse_scenario} field records the strategy selected by
 #' the parser; it does not measure parsing confidence or determine
 #' whether the input actually represents a person.
-#'
-#' @examples
-#' # Given-first names
-#' .parse_persons(c(
-#'   "John Smith",
-#'   "Jean de Gaulle",
-#'   "Jean van der Berg"
-#' ))
-#'
-#' # Surname-first names with trailing initials
-#' .parse_persons(c(
-#'   "Smith J",
-#'   "Van der Berg J."
-#' ))
-#'
-#' # Surname-first names detected from leading particles
-#' .parse_persons(c( "Van der Berg Jean",  "De la Cruz Jean"  ))
-#'
-#' # Comma-separated names and suffixes
-#' .parse_persons(c(
-#'   "Smith, John A.",
-#'   "O'Connor, Patrick",
-#'   "Smith, John, Jr."
-#' ))
 #'
 #' @keywords internal
 .parse_persons <- function(p, surname_first = "auto", particles = .particles) {

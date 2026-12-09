@@ -23,7 +23,7 @@ knitr::opts_chunk$set(
 
 `parse.names` provides tools to parse and normalize bibliographic author names in R.
 
-It separates given names, surname particles, surname cores and suffixes, while identifying initials. It also provides normalized fields designed to facilitate name comparison across bibliographic sources. 
+It extracts given names, surname particles, surname cores and suffixes, while identifying explicit and derived initials. Normalized fields facilitate the comparison of author names across bibliographic sources.
 
 ## Installation
 
@@ -42,53 +42,36 @@ library(parse.names)
 
 authors <- c(
   "Smith, John A.",
-  "O'Connor, Patrick",
-  "de la Fontaine, Jean-Pierre",
-  "WANG Y",
-  "Martin, J. F."
-)
+  "John Smith",
+  "Smith J P", "J Smith")
 
 parsed <- parse_names(authors)
 
 str(parsed)
 ```
 
-The parser handles, among other cases:
+The output preserves the original input and provides several complementary representations of each name.
 
-- Comma-separated surname-first names, such as "Smith, John".
+**Name order detection.** Names containing a comma are always interpreted as surname-first, independently of the surname_first argument. The `parse_scenario` column records the parsing strategy selected for each name : "comma" (comma-separated surname-first format), "given_first", "surname_first_initials" (surname-first is detected from final initials), 
+"surname_first_particle" (surname-first is detected from a leading particle), "surname_first_forced" (surname-first imposed by surname_first = "always" parameter).
 
-- Given-name-first names, such as "John Smith".
+**surname_first parameter.** For names without commas, the parameter `surname_first` controls how the parser determines the boundary between given names and the surname. 
 
-- Compound given names, such as "Jean-Pierre".
+| Value (`surname_first` parameter) | Behaviour |
+|---|---|
+|"auto" (default) | Automatically detects surname-first forms from final initials or a leading surname particle. Otherwise, uses given-first order. |
+|"always" | Forces surname-first interpretation for all names without commas. |
+|"never" | Forces given-first interpretation for all names without commas. |
 
-- Surname particles, such as "de la" or "van der".
 
-- Apostrophe prefixes, such as "O'Connor".
+The automatic mode relies on structural clues in the name:
 
-- Explicit initials, such as "J. F." or "J-F".
+- Final initials: a name ending in one or more initials is interpreted as surname-first. For example, "Smith J P".
 
-- .Common suffixes, such as "Jr." and "III".
+- Leading surname particles: a name beginning with a recognized surname particle is interpreted as surname-first. For example, "Van der Berg John".
 
-**Name order.** Names containing commas are interpreted as surname-first.
+These rules are heuristic. The written form alone does not always make the name order unambiguous.
 
-For names without commas, the surname_first argument controls how components are assigned.
-
-"auto" (default): detects surname-first forms when the final token looks like an initial.
-
-"yes": interprets uncommaed names as surname-first.
-
-"no": interprets uncommaed names as given-name-first.
-
-```{r}
-results <- parse_names(
-  c("WANG Y", "John Smith"),
-  surname_first = "auto"
-)
-
-str(results)
-```
-
-The automatic mode is heuristic: ambiguous names may require an explicit choice.
 
 **Parsed and normalized fields.** The returned data frame preserves the original input and provides several complementary representations.
 
@@ -96,7 +79,8 @@ The automatic mode is heuristic: ambiguous names may require an explicit choice.
 |---|---|
 | `first`, `last`, `particle`, `suffix` | Parsed name components |
 | `first_name` | First complete given name |
-| `first_initials` | Combined explicit and derived initials |
+| `first_initials` | Initials associated with the given names |
+| `complete_initials` | Combined explicit and derived initials |
 | `first_initials_explicit` | Initials present in the source |
 | `first_initials_derived` | Initials derived from complete given names |
 | `particle_initials` | Initials derived from surname particles |
@@ -108,62 +92,115 @@ The automatic mode is heuristic: ambiguous names may require an explicit choice.
  
 Normalization standardizes case, accents, separators and punctuation to facilitate comparison. Original and parsed components remain available separately.
 
-**Comparing name variants.** A useful feature for bibliographic data processing is the distinction between initials explicitly supplied by a source and initials derived from complete given names. For example, "Jean-François Martin" and "Martin, J-F" provide different levels of information but can be compared through their normalized initials.
+**Comparing name variants.** A useful feature for bibliographic data processing is the distinction between initials explicitly supplied by a source and initials derived from complete given names. This distinction is useful when comparing author records from databases that do not consistently provide complete given names. 
 
 ```{r}
-variants <- c(
-  "Jean-François Martin",
-  "Martin, J-F"
-)
+variants <- c( "Jean-François Martin", "Jean François Martin", "Martin, J-F")
 
 parsed_variants <- parse_names(variants)
 
 str(parsed_variants)
 ```
 
-This distinction is useful when comparing author records from databases that do not consistently provide complete given names.
-
-**Surname particles.** Surname particles are kept separate from the surname core.
+The records hereabove do not contain the same information, but their normalized initials can help identify them as potential variants of the same name (i.e. `last` & `complete_initials_norm` are similar).
+ 
+**Complete examples.**
 
 ```{r}
-parsed_particle <- parse_names("de la Fontaine, Jean-Pierre")
 
-str(parsed_particle)
-``` 
+x <- c( 
+"Van der Berg John", "Van der Berg, John", 
+"Van der Berg J.", "Van der Berg J, II",
+"J. Van der Berg", "J Van der Berg",
+"John Van der Berg","John van der Berg")
 
-This representation makes it possible to compare surnames either with or without their particles, depending on the matching strategy.
+parse_names(x)
+
+```
 
 ## Parsing rules
+
 ### Name parsing rules
 
-| Situation | Input | `first` | `particle` | `last` | Rule |
-|---|---|---|---|---|---|
-| Comma-separated | `Smith, John A.` | `John A` | `NA` | `Smith` | A comma always indicates surname-first order. |
-| Comma-separated with particles | `de la Fontaine, Jean` | `Jean` | `de la` | `Fontaine` | Leading particles are extracted from the surname field. |
-| Automatic, given-first | `John Smith` | `John` | `NA` | `Smith` | Without a comma, given-first is the default. |
-| Automatic, surname-first | `Smith J P` | `J P` | `NA` | `Smith` | Explicit final initials trigger surname-first detection. |
-| Forced surname-first | `Wang John` | `John` | `NA` | `Wang` | With `surname_first = "yes"`, the final token is assigned to the given name when no final initials are present. |
-| Forced given-first | `Smith J` | `Smith` | `NA` | `J` | With `surname_first = "no"`, final initials do not trigger surname-first detection. |
-| Given-first with particles | `Jean van der Berg` | `Jean` | `van der` | `Berg` | The first particle after the given name marks the beginning of the surname; consecutive leading particles are grouped together. |
-| Apostrophe prefix | `O'Connor, Patrick` | `Patrick` | `O'` | `Connor` | Apostrophe prefixes are treated as surname particles. |
-| Suffix | `Smith, John Jr.` / `Smith Jr., John` | `John` | `NA` | `Smith` | Suffixes are checked at the end of the given-name field first, then at the end of the surname field. |
+```{r}
+
+examples <- data.frame(
+  situation = c(
+    "Comma-separated",
+    "Comma-separated with particles",
+    "Given-first",
+    "Surname-first with initials",
+    "Surname-first with leading particle",
+    "Given-first with particles",
+    "Apostrophe prefix",
+    "Suffix"
+  ),
+  input = c(
+    "Smith, John A.",
+    "de la Fontaine, Jean",
+    "John Smith",
+    "Smith J P",
+    "Van der Berg John",
+    "Jean van der Berg",
+    "O'Connor, Patrick",
+    "Smith, John Jr."
+  )
+)
+
+parsed <- parse_names(examples$input)
+ 
+ data.frame(
+  situation = examples$situation,
+  input = examples$input,
+  parsed[c("first", "particle", "last")]
+  )
+
+```
 
 Particle recognition is case-insensitive and also considers lowercase tokens as potential particles. Only particles at the beginning of the surname are extracted.
 
 ### Limitations and ambiguous cases
 
-Some names cannot be parsed reliably from their written form alone.
+Some names cannot be parsed reliably from their written form alone. The parser applies consistent structural rules, but these rules can produce ambiguous or incorrect results.
 
-- **Given names mistaken for particles.** Lowercase tokens are considered
-  potential surname particles. As a result, given names such as "Le" (unaccented form of `Lé`) may
-  be misinterpreted as particles if there are surounded by text (e.g. `C. Le Tran`). This given name will be interpreted as a first name when it's the first token, e.g., `Le Tran`. 
-   
+**Given names mistaken for particles.** Lowercase tokens can be interpreted as surname particles. This may affect given names that resemble recognized particles.
 
-- **Particles used as separators.** In given-first names, the first
-  recognized particle after the first token marks the beginning of the
-  surname. For example, `Lucia Olivera de Pereira` is parsed as
-  `first = "Lucia Olivera"`, `particle = "de"`, `last = "Pereira"`.
-  This may incorrectly assign part of a compound given name to the
-  given-name field. The parser deliberately uses this rule because
-  distinguishing a surname particle from a particle occurring within
-  a given name is not always possible from the string alone.
+For example, if the accent in the given name "Lé" is missing from the source, the unaccented token "Le" may be mistaken for a surname particle in "C. Le Tran". 
+
+The parser then returns `first = "C"`, `particle = "Le"` and `last = "Tran"`, although "Le" may actually be part of the given name. 
+
+```{r}
+
+parse_names(c("C. Le Tran", "Le Tran"))[  , c("original", "first", "particle", "last", "complete_initials_norm") ]
+
+```
+
+**Particles used within given names.** For given-first names, the first recognized particle after the first token marks the beginning of the surname.
+
+For example, an ambiguous form will be : "Lucia Olivera de Pereira"
+
+```{r}
+
+parse_names("Lucia Olivera de Pereira")[  , c("original", "first", "particle", "last", "complete_initials_norm") ]
+
+```
+
+This produces `first = "Lucia Olivera"` and `last = "Pereira"`. If "Olivera de Pereira" is the actual surname, this parsing is incorrect.
+
+However, if a particle occurs within a compound given name rather than in the surname, the parser cannot reliably distinguish the two situations from the string alone.
+
+**Ambiguous name order.**
+
+Short names and names containing neither initials nor recognizable particles may not provide enough information to determine their order.
+
+For example, "Wang John" could represent either a given-first or a surname-first name. In automatic mode, it is interpreted as given-first. Use surname_first = "always" or surname_first = "never" when the expected convention is known. 
+
+```{r}
+
+parse_names(c("Wang John", "John Wang") )[  , c("original", "first", "particle", "last", "complete_initials_norm") ]
+
+```
+
+The parser cannot reliably determine name order from two complete name tokens alone. In automatic mode, it assumes given-first order.
+
+Consequently, "Wang John" will be parsed as `first = "Wang"` and `last = "John"`, even if the actual order is surname-first.

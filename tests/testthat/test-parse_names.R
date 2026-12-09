@@ -245,3 +245,12 @@ test_that("parsing handles distinct names only once and restores duplicates", {
   expect_identical(out$first[2], out$first[5])
   expect_identical(out$last[2], out$last[5])
 })
+
+test_that("surname_first = never ignores leading surname particles", {
+  out <- parse_names("Van der Berg Jean", surname_first = "never")
+
+  expect_equal(out$first, "Van der Berg")
+  expect_equal(out$last, "Jean")
+  expect_true(is.na(out$particle))
+  expect_equal(out$parse_scenario, "given_first")
+})
