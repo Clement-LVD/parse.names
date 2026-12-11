@@ -67,7 +67,8 @@
   last_ini <- logical(np)
   last_ini[nm[last]] <- ini[last]
 
-  part <- .is_particle(tok, particles)
+  part <- .is_particle( tok, particles,
+    after_apostrophe = .after_apostrophe(tok, nm))
 
   # Count non-particle tokens from the current position
   # to the end of each name.
@@ -154,8 +155,9 @@
 .particle_mask <- function(tok, nm, given, hc, particles, np) {
   s <- which(!given)
   g <- nm[s]
-  is_p <- .is_particle(tok[s], particles) |
-    (hc[g] & !duplicated(g) & grepl("^[[:upper:]]$", tok[s]))
+  is_p <- .is_particle(tok[s], particles,
+  after_apostrophe = .after_apostrophe(tok, nm)[s]) |
+  (hc[g] & !duplicated(g) & grepl("^[[:upper:]]$", tok[s]))
   lead <- .lead_run(is_p, g)
   n_s <- tabulate(g, np)[g]
   n_lead <- tabulate(g[lead], np)[g]

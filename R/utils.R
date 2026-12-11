@@ -17,17 +17,34 @@
   grepl(full_regexx, x, perl = TRUE)
 }
 
+# mini helper
+# Tokens immediately following an apostrophe prefix in the same name.
+.after_apostrophe <- function(tok, nm) {
+  n <- length(tok)
+  out <- logical(n)
+
+  if (n > 1L) {
+    out[-1L] <- nm[-1L] == nm[-n] &
+      grepl("^[[:alpha:]]+'$", tok[-n])
+  }
+
+  out
+} # hara will be TRUE with O' hara
+
 # Surname particles: listed, lowercase-initial, or apostrophe prefix ("d'").
-.is_particle <- function(tok, particles, mode = "both") {
-  listed <- tolower(tok) %in% particles
+.is_particle <- function(tok, particles, mode = "both",
+                         after_apostrophe = FALSE) {
+  listed <- tolower(tok) %in% tolower(particles)
   apostrophe_prefix <- grepl("^[[:alpha:]]+'$", tok)
+  lowercase <- grepl("^[[:lower:]]", tok) & !after_apostrophe
+
   switch(
     mode,
     list = listed | apostrophe_prefix,
-    lowercase = grepl("^[[:lower:]]", tok) | apostrophe_prefix,
-    both = listed | grepl("^[[:lower:]]", tok) | apostrophe_prefix
+    lowercase = lowercase | apostrophe_prefix,
+    both = listed | lowercase | apostrophe_prefix
   )
-}
+} # (optionnally accept a lowercase name, e.g., "O'hara")
 
 # Paste tokens (x, grouped contiguously by ascending grp) into one string
 # per group, by position within the group; groups without tokens give NA.

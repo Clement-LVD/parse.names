@@ -254,3 +254,18 @@ test_that("surname_first = never ignores leading surname particles", {
   expect_true(is.na(out$particle))
   expect_equal(out$parse_scenario, "given_first")
 })
+
+# O'hara (lowercased name) will be recognized as a name, such as O'Hara.
+ test_that("apostrophe prefixes preserve lowercase surname cores", {
+  out <- parse_names(c(
+    "Jean-François O'Hara",
+    "Jean-François O'hara"
+  ))
+
+  expect_equal(out$first, rep("Jean-François", 2))
+  expect_equal(out$particle, rep("O'", 2))
+ expect_equal(out$last, c("Hara", "hara"))
+expect_equal(out$last_core_norm, rep("hara", 2))
+  expect_equal(out$first_initials_derived, rep("J", 2))
+  expect_equal(out$complete_initials, rep("J F", 2))
+})
