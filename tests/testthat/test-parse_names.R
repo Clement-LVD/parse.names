@@ -269,3 +269,45 @@ expect_equal(out$last_core_norm, rep("hara", 2))
   expect_equal(out$first_initials_derived, rep("J", 2))
   expect_equal(out$complete_initials, rep("J F", 2))
 })
+
+test_that("all complete given names are extracted", {
+
+  out <- parse_names(c(
+    "Smith, John Frank",
+    "Smith, Jean-François Marc",
+    "Smith, David M.",
+    "Win, Daw Tin Tin",
+    "Smith, Jean-Pierre-René-Paul"
+  ))
+
+  expect_identical(
+    unname(unclass(out$first_names_norm)),
+    list(
+      c("john", "frank"),
+      c("jean francois", "marc"),
+      "david",
+      c("daw", "tin", "tin"),
+      "jean pierre rene paul"
+    )
+  )
+})
+
+test_that("complete given names are extracted across parsing scenarios", {
+
+  out <- parse_names(c(
+    "Smith, John Frank",
+    "Van der Berg John Frank",
+    "Van der Berg J F",
+    "John Frank Van der Berg"
+  ))
+
+  expect_identical(
+    unname(unclass(out$first_names_norm)),
+    list(
+      c("john", "frank"),
+      c("john", "frank"),
+      character(),
+      c("john", "frank")
+    )
+  )
+})

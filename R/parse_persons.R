@@ -77,7 +77,7 @@
   # Detect a leading particle and propagate the flag to all
   # tokens belonging to the same name.
   leading_particle <- logical(np)
-  i <- which(first & part & after >= 2L)
+  i <- which(first & part & after >= 1L)
   leading_particle[nm[i]] <- TRUE
   leading_particle <- leading_particle[nm]
 
@@ -116,10 +116,14 @@
 
   given[sf] <- tr[sf]
 
-  # With a leading surname particle, the final token is a given name.
+  # With a leading surname particle, the first non-particle
+  # token is the surname core; subsequent tokens are given names.
   sf_particle_applied <- sf & leading_particle
-  given[sf_particle_applied & last] <- TRUE
 
+  core_idx <- which(sf_particle_applied & !part)
+  first_core_idx <- core_idx[!duplicated(nm[core_idx])]
+
+  given[core_idx[!core_idx %in% first_core_idx]] <- TRUE
   given[plain & !sf] <- gf[plain & !sf]
   # In comma names, a trailing initial after a leading surname
   # particle  belongs to the given name.

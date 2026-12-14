@@ -10,8 +10,8 @@
 .derive <- function(nodot, grp, np) {
   ini <- .looks_like_initials(nodot)
   expl <- gsub("(.)(?=.)", "\\1 ",
-    gsub("[^[:alpha:]]", "", nodot), perl = TRUE) # JP -> J P
-  one <- substring(nodot, 1L, 1L)  # one initial per token
+    gsub("[^[:alpha:]]", "", nodot), perl = TRUE)
+  one <- substring(nodot, 1L, 1L)
   pick <- function(x, sel) .collapse(x[sel], grp[sel], np)
   every <- !logical(length(nodot))
 
@@ -20,8 +20,18 @@
   i <- i[!duplicated(grp[i])]
   first_name[grp[i]] <- nodot[i]
 
+  # Collect all complete given names, excluding explicit initials.
+  first_names_norm <- rep(list(character()), np)
+  i <- which(!ini)
+
+  if (length(i)) {
+    by_name <- split(.normalize_name(nodot[i]), grp[i])
+    first_names_norm[as.integer(names(by_name))] <- unname(by_name)
+  }
+
   list(
     first_name = first_name,
+    first_names_norm = first_names_norm,
     first_initials = pick(ifelse(ini, expl, one), every),
     first_initials_explicit = pick(expl, ini),
     first_initials_derived = pick(one, !ini),
