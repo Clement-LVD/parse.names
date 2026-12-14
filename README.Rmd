@@ -75,7 +75,7 @@ str(parsed)
 The output preserves the original input and provides several complementary representations of each name. Normalization standardizes case, accents, separators and punctuation to facilitate comparison. Original and parsed components remain available separately.
 
 
-**Parsed and normalized fields.** The returned data frame preserves the original input and provides several complementary representations.
+**Parsed and normalized fields.** 
 
 | Columns | Description |
 |---|---|
@@ -232,3 +232,7 @@ The parser cannot reliably determine name order from two complete name tokens al
 Consequently, "Wang John" will be parsed as `first = "Wang"` and `last = "John"`, even if the actual order is surname-first.
 
 XXX TODO : ajouter l'identification des candidats a ce dernier type de permutation : nom et prenoms inverses et that's all.
+
+XXX AJOUT COLONNE : prenoms composés XXX 
+Pour comparer "Jean françois" et "Jean-françois" et "Jean" proprement. Afin de gérer naturellement l'inclusion
+"Jean-François Marc Smith" qui s'écrit "Jean-François Marc Smith"  et "Jean François Marc Smith", et "Jean-François Smith"... et plus tard on va comparer avec "J. M. Smith", "J. Smith" (donc on veux retirer le "F" !) ou encore "J. F. Smith" et "J. M. Smith" (ne seraient pas captés sinon si on ne retire pas le F pour l'occasion du coté des initiales considérées !)

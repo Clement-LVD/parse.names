@@ -67,7 +67,7 @@ authors <- c(
 parsed <- parse_names(authors)
 
 str(parsed)
-#> 'data.frame':    4 obs. of  21 variables:
+#> 'data.frame':    4 obs. of  22 variables:
 #>  $ original                    : chr  "Smith, John A." "John Smith" "Smith J P" "J Smith"
 #>  $ first                       : chr  "John A" "John" "J P" "J"
 #>  $ last                        : chr  "Smith" "Smith" "Smith" "Smith"
@@ -75,6 +75,12 @@ str(parsed)
 #>  $ suffix                      : chr  NA NA NA NA
 #>  $ parse_scenario              : chr  "comma" "given_first" "surname_first_initials" "given_first"
 #>  $ first_name                  : chr  "John" "John" NA NA
+#>  $ first_names_norm            :List of 4
+#>   ..$ : chr "john"
+#>   ..$ : chr "john"
+#>   ..$ : chr 
+#>   ..$ : chr 
+#>   ..- attr(*, "class")= chr "AsIs"
 #>  $ first_initials              : chr  "J A" "J" "J P" "J"
 #>  $ complete_initials           : chr  "J A" "J" "J P" "J"
 #>  $ first_initials_explicit     : chr  "A" NA "J P" "J"
@@ -96,8 +102,7 @@ complementary representations of each name. Normalization standardizes
 case, accents, separators and punctuation to facilitate comparison.
 Original and parsed components remain available separately.
 
-**Parsed and normalized fields.** The returned data frame preserves the
-original input and provides several complementary representations.
+**Parsed and normalized fields.**
 
 | Columns | Description |
 |----|----|
@@ -158,7 +163,7 @@ variants <- c( "Jean-François Martin", "Jean François Martin", "Martin, J-F")
 parsed_variants <- parse_names(variants)
 
 str(parsed_variants)
-#> 'data.frame':    3 obs. of  21 variables:
+#> 'data.frame':    3 obs. of  22 variables:
 #>  $ original                    : chr  "Jean-François Martin" "Jean François Martin" "Martin, J-F"
 #>  $ first                       : chr  "Jean-François" "Jean François" "J-F"
 #>  $ last                        : chr  "Martin" "Martin" "Martin"
@@ -166,6 +171,11 @@ str(parsed_variants)
 #>  $ suffix                      : chr  NA NA NA
 #>  $ parse_scenario              : chr  "given_first" "given_first" "comma"
 #>  $ first_name                  : chr  "Jean-François" "Jean" NA
+#>  $ first_names_norm            :List of 3
+#>   ..$ : chr "jean francois"
+#>   ..$ : chr  "jean" "francois"
+#>   ..$ : chr 
+#>   ..- attr(*, "class")= chr "AsIs"
 #>  $ first_initials              : chr  "J" "J F" "J F"
 #>  $ complete_initials           : chr  "J F" "J F" "J F"
 #>  $ first_initials_explicit     : chr  NA NA "J F"
@@ -206,24 +216,24 @@ parse_names(x)
 #> 6     J Van der Berg     J Berg  Van der   <NA>            given_first
 #> 7  John Van der Berg  John Berg  Van der   <NA>            given_first
 #> 8  John van der Berg  John Berg  van der   <NA>            given_first
-#>   first_name first_initials complete_initials first_initials_explicit
-#> 1       John              J                 J                    <NA>
-#> 2       John              J                 J                    <NA>
-#> 3       <NA>              J                 J                       J
-#> 4       <NA>              J                 J                       J
-#> 5       <NA>              J                 J                       J
-#> 6       <NA>              J                 J                       J
-#> 7       John              J                 J                    <NA>
-#> 8       John              J                 J                    <NA>
-#>   first_initials_derived first_initials_explicit_norm
-#> 1                      J                         <NA>
-#> 2                      J                         <NA>
-#> 3                   <NA>                            j
-#> 4                   <NA>                            j
-#> 5                   <NA>                            j
-#> 6                   <NA>                            j
-#> 7                      J                         <NA>
-#> 8                      J                         <NA>
+#>   first_name first_names_norm first_initials complete_initials
+#> 1       John             john              J                 J
+#> 2       John             john              J                 J
+#> 3       <NA>                               J                 J
+#> 4       <NA>                               J                 J
+#> 5       <NA>                               J                 J
+#> 6       <NA>                               J                 J
+#> 7       John             john              J                 J
+#> 8       John             john              J                 J
+#>   first_initials_explicit first_initials_derived first_initials_explicit_norm
+#> 1                    <NA>                      J                         <NA>
+#> 2                    <NA>                      J                         <NA>
+#> 3                       J                   <NA>                            j
+#> 4                       J                   <NA>                            j
+#> 5                       J                   <NA>                            j
+#> 6                       J                   <NA>                            j
+#> 7                    <NA>                      J                         <NA>
+#> 8                    <NA>                      J                         <NA>
 #>   first_initials_derived_norm particle_initials first_norm initials_norm
 #> 1                           j               V d       john             j
 #> 2                           j               V d       john             j
@@ -299,7 +309,7 @@ in “C. Le Tran”.
 parse_names(c("C. Le Tran", "Le Tran"))[  , c("original", "first", "particle", "last", "complete_initials_norm") ]
 #>     original first particle last complete_initials_norm
 #> 1 C. Le Tran     C       Le Tran                      c
-#> 2    Le Tran    Le     <NA> Tran                      l
+#> 2    Le Tran  Tran     <NA>   Le                      t
 ```
 
 Here the parser returns `first = "C"`, `particle = "Le"` and
@@ -363,3 +373,12 @@ Consequently, “Wang John” will be parsed as `first = "Wang"` and
 
 XXX TODO : ajouter l’identification des candidats a ce dernier type de
 permutation : nom et prenoms inverses et that’s all.
+
+XXX AJOUT COLONNE : prenoms composés XXX Pour comparer “Jean françois”
+et “Jean-françois” et “Jean” proprement. Afin de gérer naturellement
+l’inclusion “Jean-François Marc Smith” qui s’écrit “Jean-François Marc
+Smith” et “Jean François Marc Smith”, et “Jean-François Smith”… et plus
+tard on va comparer avec “J. M. Smith”, “J. Smith” (donc on veux retirer
+le “F” !) ou encore “J. F. Smith” et “J. M. Smith” (ne seraient pas
+captés sinon si on ne retire pas le F pour l’occasion du coté des
+initiales considérées !)
