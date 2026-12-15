@@ -1,7 +1,7 @@
 # Output columns, in order (after `original`).
 .out_cols <- c(
   "first", "last", "particle", "suffix", "parse_scenario",
-  "first_name", "first_names_norm", "first_initials", "complete_initials",
+  "first_name", "first_names_norm", "first_names_components", "first_initials", "complete_initials",
   "first_initials_explicit","first_initials_explicit_tokens", "first_initials_derived",
   "first_initials_explicit_norm", "first_initials_derived_norm",
   "particle_initials", "first_norm", "initials_norm",
@@ -31,18 +31,34 @@
 # All output columns for distinct, non-empty cleaned names.
 .parse_unique <- function(p, surname_first, particles) {
   np <- length(p)
+
   if (!np) {
-    return(structure(rep(list(character()),
-    length(.out_cols)), names = .out_cols))
+    list_cols <- c(
+      "first_names_norm",
+      "first_names_components",
+      "first_initials_explicit_tokens"
+    )
+
+    out <- setNames(vector("list", length(.out_cols)), .out_cols)
+
+    for (nm in .out_cols) {
+      out[[nm]] <- if (nm %in% list_cols) list() else character()
+    }
+
+    return(out)
   }
+
   parsed <- .parse_persons(p, surname_first, particles)
 
-  res <- c(parsed[c("first", "last", "particle",
-                    "suffix", "parse_scenario")],
-           .derive(parsed$given_tokens, parsed$given_groups, np))
+  res <- c(
+    parsed[c("first", "last", "particle", "suffix", "parse_scenario")],
+    .derive(parsed$given_tokens, parsed$given_groups,  parsed$given_initials, np)
+  )
 
-  res$particle_initials <- .initials_of(gsub("'", "",
-  res$particle, fixed = TRUE))
+  res$particle_initials <- .initials_of(gsub(
+    "'", "", res$particle, fixed = TRUE
+  ))
+
   res[names(.norm_map)] <- lapply(res[.norm_map], .normalize_name)
 
   # Complete normalized surname: particle + core when both are present.
@@ -50,7 +66,12 @@
   ln <- res$last_core_norm
   has_p <- !is.na(pn) & nzchar(pn)
   has_l <- !is.na(ln) & nzchar(ln)
-  res$last_norm <- ifelse(has_p, ifelse(has_l, paste(pn, ln), pn), ln)
+
+  res$last_norm <- ifelse(
+    has_p,
+    ifelse(has_l, paste(pn, ln), pn),
+    ln
+  )
 
   res[.out_cols]
 }
@@ -247,6 +268,13 @@
 #' - `first_norm`, `initials_norm`, `complete_initials_norm`,
 #'   `first_initials_explicit_norm`, `first_initials_derived_norm`:
 #'   normalized versions of the corresponding given-name fields.
+#' 
+#' - `first_names_norm`: normalized complete given-name tokens,
+#'   stored as a list-column.
+#' 
+#' - `first_names_components`: original complete given names split
+#'   into their hyphen-separated components, stored as a nested
+#'   list-column. Case and accents are preserved.
 #'
 #' - `last_norm`, `last_core_norm`, `particle_norm`:
 #'   normalized surname fields. `last_norm` combines the particle
@@ -304,15 +332,22 @@ parse_names <- function(x, surname_first = "auto", particles = .particles) {
   res <- .parse_unique(p, surname_first, particles)
   records <- lapply(res, `[`, idx)
 
-# Preserve complete given names as a list-column.
-  records$first_names_norm <- I(lapply(idx, function(i) {
-  if (is.na(i)) character() else res$first_names_norm[[i]]}))
-  
-  records$first_initials_explicit_tokens <- I(lapply(idx, function(i) {
-  if (is.na(i)) character() else res$first_initials_explicit_tokens[[i]]
-}))
+# Preserve list-columns for complete given names and other cols, when restoring the original input order.
+  list_cols <- c(
+    "first_names_norm",
+    "first_names_components",
+    "first_initials_explicit_tokens"
+  )
+
+  for (nm in list_cols) {
+    empty <- if (nm == "first_names_components") list() else character()
+
+    records[[nm]] <- I(lapply(idx, function(i) {
+      if (is.na(i)) empty else res[[nm]][[i]]
+    }))
+  }
 
   out <- data.frame(original = x, records, stringsAsFactors = FALSE)
   names(out$original) <- names(x)
-  out
+  out 
 }

@@ -333,3 +333,65 @@ test_that("explicit initial tokens do not change flattened initials", {
     )
   )
 })
+
+
+test_that("complete given-name components preserve hyphenated names", {
+  out <- parse_names(c(
+    "Smith, Jean-François Paul",
+    "Smith, Jean François Paul",
+    "Smith, Jean-Pierre-René-Paul",
+    "Smith, J. F."
+  ))
+
+  expect_identical(
+    out$first_names_components[[1]],
+    list(c("Jean", "François"), "Paul")
+  )
+
+  expect_identical(
+    out$first_names_components[[2]],
+    list("Jean", "François", "Paul")
+  )
+
+  expect_identical(
+    out$first_names_components[[3]],
+    list(c("Jean", "Pierre", "René", "Paul"))
+  )
+
+  expect_identical(
+    out$first_names_components[[4]],
+    list()
+  )
+})
+
+
+test_that("given-name list columns preserve their structure", {
+  out <- parse_names(c(
+    "Smith, Jean-Pierre",
+    NA_character_,
+    "",
+    "Jones, J-F X."
+  ))
+
+  expect_s3_class(out$first_names_components, "AsIs")
+  expect_s3_class(out$first_names_norm, "AsIs")
+  expect_s3_class(out$first_initials_explicit_tokens, "AsIs")
+
+  expect_identical(out$first_names_components[[2]], list())
+  expect_identical(out$first_names_components[[3]], list())
+  expect_identical(out$first_names_components[[4]], list())
+
+  expect_identical(
+    out$first_initials_explicit_tokens[[4]],
+    c("J-F", "X")
+  )
+})
+
+
+test_that("empty input returns correctly typed list columns", {
+  out <- parse_names(character())
+
+  expect_equal(nrow(out), 0L)
+  expect_s3_class(out$first_names_components, "AsIs")
+  expect_length(out$first_names_components, 0L)
+})

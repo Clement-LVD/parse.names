@@ -53,9 +53,13 @@
 .given_mask <- function(tok, nm, fd, hc, surname_first, particles, np) {
   n <- length(tok)
 
-  if (n == 0L) {
-    return(list(given = logical(), parse_scenario = rep(NA_character_, np)))
-  }
+ if (n == 0L) {
+  return(list(
+    given = logical(),
+    given_initials = logical(),
+    parse_scenario = rep(NA_character_, np)
+  ))
+}
 
   nt <- tabulate(nm, np)[nm]
   first <- !duplicated(nm)
@@ -144,10 +148,11 @@
   parse_scenario[sf_forced_name] <- "surname_first_forced"
   parse_scenario[given_first_name] <- "given_first"
 
-  list(
-    given = given,
-    parse_scenario = parse_scenario
-  )
+ list(
+  given = given,
+  given_initials = ini[given],
+  parse_scenario = parse_scenario
+)
 }
 
 
@@ -243,7 +248,9 @@
   nm <- tk$nm[keep]
 
   parsed <- .given_mask(tok, nm, tk$fd[keep], hc, surname_first, particles, np)
+  # get mask list-results back :
   given <- parsed$given
+  given_initials <- parsed$given_initials
   parse_scenario <- parsed$parse_scenario
 
   part <- .particle_mask(tok, nm, given, hc, particles, np)
@@ -257,6 +264,7 @@
     suffix = suffix,
     parse_scenario = parse_scenario,
     given_tokens = nodot,
-    given_groups = nm[given]
+    given_groups = nm[given],
+    given_initials = given_initials
   )
 }
