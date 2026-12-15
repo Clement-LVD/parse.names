@@ -67,7 +67,8 @@
   plain <- !hc[nm] & nt > 1L
   given <- fd > 1L
 
-  ini <- .looks_like_initials(tok)
+  ini <- .looks_like_initials(gsub(".", "", tok, fixed = TRUE))
+  # here avoir missing .- forms such as "Smith, J.-F. X."
   last_ini <- logical(np)
   last_ini[nm[last]] <- ini[last]
 

@@ -279,7 +279,7 @@
 #' p <- .parse_persons(c("Smith, Jean-François Paul", "Jones, J-F X."))
 #' .derive(p$given_tokens, p$given_groups, p$given_initials, 2L)
 #' }
-.derive <- function(nodot, grp, ini, np) {
+.derive <- function(nodot, grp, ini = .looks_like_initials(nodot), np) {
   explicit <- which(ini)
   complete <- which(!ini)
 

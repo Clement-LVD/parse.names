@@ -39,7 +39,8 @@
       "first_initials_explicit_tokens"
     )
 
-    out <- setNames(vector("list", length(.out_cols)), .out_cols)
+    out <- vector("list", length(.out_cols))
+    names(out) <- .out_cols
 
     for (nm in .out_cols) {
       out[[nm]] <- if (nm %in% list_cols) list() else character()

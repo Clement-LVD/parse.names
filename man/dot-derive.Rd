@@ -4,7 +4,7 @@
 \alias{.derive}
 \title{Derive given-name fields}
 \usage{
-.derive(nodot, grp, ini, np)
+.derive(nodot, grp, ini = .looks_like_initials(nodot), np)
 }
 \arguments{
 \item{nodot}{Given-name tokens, with dots removed.}

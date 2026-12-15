@@ -11,6 +11,21 @@ resolve_homonyms(
   proof_of_identity_cols = c("author_orcid", "author_id")
 )
 }
+\arguments{
+\item{name_col}{Character string giving the name of the column
+containing author names.}
+
+\item{year_col}{Character string giving the name of the publication
+year column.}
+
+\item{ambiguous}{Character string specifying how ambiguous groups
+should be handled. One of \code{"largest_group"}, \code{"keep_na"} or
+\code{"largest_if_unique"}.}
+
+\item{proof_of_identity_cols}{Character vector giving the names of
+columns containing identifiers that can establish author identity,
+such as ORCID or OpenAlex author IDs.}
+}
 \description{
 \enumerate{
 \item Les auteurs sont rassembles autour de leurs noms (desaccentues et harmonises)
@@ -44,5 +59,5 @@ Regles de permutation : avant une comparaison, on retire certaines lettres des i
 Retrait des noms : on retire la particule (champ "last_norm") et on compare avec une variante de particule en cas de particule d'une seule lettre comme "Ohara" et "O'Hara"
 Retrait des initiales composées : pour certaines permutations on veux retirer les initiales des prénoms composés (p. ex. le "F" de Jean-françois sera retiré)
 Retrait des initiales de particule : on retire l'eventuelle particule des initiales Explicites a observer, p. ex. "J. M. O'Smith" va matcher "J. O. Smith", mais on ne retire pas les particules d'une initiales deduite d'apres un prenom complet
-(et cela dans les 2 groupes a comparer \link{quelle logique d'entree ? par exemple si "Smith" et "o'" est deja retenue comme particule : on retire le "O." des initiales explicites de l'autre groupe et voila tout, mais pas des initiales deduites} : il y a donc des permutations )
+(et cela dans les 2 groupes a comparer : quelle logique d'entree ? par exemple si "Smith" et "o'" est deja retenue comme particule : on retire le "O." des initiales explicites de l'autre groupe et voila tout, mais pas des initiales deduites... il y a donc des permutations :)
 }
