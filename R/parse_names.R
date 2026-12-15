@@ -2,7 +2,7 @@
 .out_cols <- c(
   "first", "last", "particle", "suffix", "parse_scenario",
   "first_name", "first_names_norm", "first_initials", "complete_initials",
-  "first_initials_explicit", "first_initials_derived",
+  "first_initials_explicit","first_initials_explicit_tokens", "first_initials_derived",
   "first_initials_explicit_norm", "first_initials_derived_norm",
   "particle_initials", "first_norm", "initials_norm",
   "complete_initials_norm", "particle_initials_norm",
@@ -307,6 +307,10 @@ parse_names <- function(x, surname_first = "auto", particles = .particles) {
 # Preserve complete given names as a list-column.
   records$first_names_norm <- I(lapply(idx, function(i) {
   if (is.na(i)) character() else res$first_names_norm[[i]]}))
+  
+  records$first_initials_explicit_tokens <- I(lapply(idx, function(i) {
+  if (is.na(i)) character() else res$first_initials_explicit_tokens[[i]]
+}))
 
   out <- data.frame(original = x, records, stringsAsFactors = FALSE)
   names(out$original) <- names(x)

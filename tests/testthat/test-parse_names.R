@@ -311,3 +311,25 @@ test_that("complete given names are extracted across parsing scenarios", {
     )
   )
 })
+
+#parse name add a derived col :
+test_that("explicit initial tokens do not change flattened initials", {
+
+  out <- parse_names(c(
+    "Smith, J-F X.",
+    "Smith, J. F. X."
+  ))
+
+  expect_equal(
+    out$first_initials_explicit,
+    c("J F X", "J F X")
+  )
+
+  expect_identical(
+    unname(unclass(out$first_initials_explicit_tokens)),
+    list(
+      c("J-F", "X"),
+      c("J", "F", "X")
+    )
+  )
+})

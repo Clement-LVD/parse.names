@@ -6,6 +6,22 @@
   trimws(gsub("\\s+", " ", x))
 }
 
+#refactoring : specific helpers
+# Preserve explicit initial tokens, including hyphenated initials.
+.explicit_initial_tokens <- function(nodot, grp, np) {
+  out <- rep(list(character()), np)
+
+  ini <- .looks_like_initials(nodot)
+  i <- which(ini)
+
+  if (length(i)) {
+    by_name <- split(nodot[i], grp[i])
+    out[as.integer(names(by_name))] <- unname(by_name)
+  }
+
+  out
+}
+
 # First names and initials from the given-name tokens (grp = name index).
 .derive <- function(nodot, grp, np) {
   ini <- .looks_like_initials(nodot)
@@ -34,6 +50,8 @@
     first_names_norm = first_names_norm,
     first_initials = pick(ifelse(ini, expl, one), every),
     first_initials_explicit = pick(expl, ini),
+    first_initials_explicit_tokens =
+      .explicit_initial_tokens(nodot, grp, np),
     first_initials_derived = pick(one, !ini),
     complete_initials = pick(ifelse(ini, expl, .initials_of(nodot)), every)
   )

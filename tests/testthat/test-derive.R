@@ -41,3 +41,36 @@ test_that(".derive distinguishes conventional and complete initials", {
     c("J F X", "J F X", "J P", "J A")
   )
 })
+
+test_that("explicit initial tokens preserve their original boundaries", {
+
+  out <- parse_names(c(
+    "Smith, J-F X.",
+    "Smith, J. F. X.",
+    "Smith, J.-F. X.",
+    "Smith, Jean-François Paul",
+    "Smith, Jean François Paul"
+  ))
+
+  expect_identical(
+    unname(unclass(out$first_initials_explicit_tokens)),
+    list(
+      c("J-F", "X"),
+      c("J", "F", "X"),
+      c("J-F", "X"),
+      character(),
+      character()
+    )
+  )
+
+  expect_identical(
+    unname(unclass(out$first_names_norm)),
+    list(
+      character(),
+      character(),
+      character(),
+      c("jean francois", "paul"),
+      c("jean", "francois", "paul")
+    )
+  )
+})
