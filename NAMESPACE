@@ -2,3 +2,4 @@
 
 export(clean_names)
 export(parse_names)
+export(resolve_homonyms)

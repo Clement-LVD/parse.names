@@ -2,62 +2,103 @@
 % Please edit documentation in R/resolve_homonyms.R
 \name{resolve_homonyms}
 \alias{resolve_homonyms}
-\title{Resolve authors name}
+\title{Resolve bibliographic author homonyms}
 \usage{
 resolve_homonyms(
-  name_col = NULL,
-  year_col = "work_date",
+  x,
+  name_col = "author_name",
+  year_col = NULL,
   ambiguous = c("largest_group", "keep_na", "largest_if_unique"),
-  proof_of_identity_cols = c("author_orcid", "author_id")
+  proof_of_identity_cols = character(),
+  progress = FALSE
 )
 }
 \arguments{
-\item{name_col}{Character string giving the name of the column
-containing author names.}
+\item{x}{A data frame with one row per author occurrence.}
 
-\item{year_col}{Character string giving the name of the publication
-year column.}
+\item{name_col}{Name of the column containing the original author names.}
 
-\item{ambiguous}{Character string specifying how ambiguous groups
-should be handled. One of \code{"largest_group"}, \code{"keep_na"} or
+\item{year_col}{Optional date or year column used to select representative
+values. The most recent non-missing value is preferred. If \code{NULL}, the
+first occurrence is preferred.}
+
+\item{ambiguous}{How to assign a name form compatible with several strict
+name clusters. One of \code{"largest_group"}, \code{"keep_na"}, or
 \code{"largest_if_unique"}.}
 
-\item{proof_of_identity_cols}{Character vector giving the names of
-columns containing identifiers that can establish author identity,
-such as ORCID or OpenAlex author IDs.}
+\item{proof_of_identity_cols}{Character vector naming columns that contain
+already-cleaned identity identifiers. Values are compared exactly within
+each column; no trimming, case conversion, prefix removal, or other
+normalization is performed. \code{NULL} and \code{character()} disable this pass.}
+
+\item{progress}{Print short progress messages.}
+}
+\value{
+The input data frame with additional columns:
+\code{clean_name}, \code{author_name_group}, \code{author_name_order_candidate},
+\code{author_resolved_id}, \code{author_name_resolved}, and one
+\verb{resolved_<column>} for every column named in
+\code{proof_of_identity_cols}. \code{author_name_group} identifies the first-pass
+name cluster; \code{author_resolved_id} identifies the final group after
+identifier-based merging. Each \verb{resolved_<column>} contains the most
+recent non-missing value of its corresponding source column within the
+final group.
 }
 \description{
-\enumerate{
-\item Les auteurs sont rassembles autour de leurs noms (desaccentues et harmonises)
-}
+Resolve author-name variants in two passes: first from parsed name evidence,
+then by merging name groups that share user-supplied identity identifiers.
 }
 \details{
-\enumerate{
-\item Pour un nom donne, on forme les groupes avec les informations de prenoms et.ou d'initiales
+The first pass compares distinct parsed name forms within surname blocks.
+The second pass merges the resulting name groups when they share an exact,
+non-missing value in at least one explicitly supplied identity column.
+Values from different identity columns are never compared with each other.
+The user is responsible for making identifiers comparable before calling
+this function.
+
+\strong{Name-comparison rules}\tabular{ll}{
+   Evidence \tab Rule \cr
+   Surname \tab \code{last_core_norm} must match. A one-letter apostrophe particle may also explain a leading letter in the other surname form (e.g. \verb{O'Hara} / \code{Ohara}). \cr
+   Suffix \tab Two different known suffixes are incompatible; a missing suffix does not block a match. \cr
+   Complete given names \tab When both forms contain complete given names, their normalized components must be nested by multiset inclusion. Order is ignored. \cr
+   Initials \tab Derived and explicit initials are compared as unordered multisets. One side may contain additional initials; neither side may contain an unexplained conflicting initial. \cr
+   Compound given names \tab Internal initials of hyphenated given-name tokens are optional evidence. They may be omitted when comparing explicit initials if the cluster contains the corresponding compound-name evidence. \cr
+   Particles \tab Particle initials found elsewhere in the candidate cluster may explain a form's \strong{explicit} initials, one occurrence at a time. They never explain derived initials. \cr
+   Clusters \tab Every form added to a cluster must be compatible with all its members. A form compatible with multiple clusters is a bridge and cannot merge them. \cr
 }
 
-IL y a systematiquement un retrait des particules du nom a comparer (p. ex. "O'Hara" et "HAra" et "Van der Hara" seront le groupe "HAra"
 
-Au sein d'un meme nom, iL y a 3 types de comparaisons :
+Forms compatible with exactly one cluster are assigned automatically.
+Ambiguous forms are handled as follows:
 \itemize{
-\item Prénoms complets vs.	Prénoms complets
-- (Inclusion des prénoms complets, mais tolérance aux différences de prénoms composés)
-\item Initiales explicites vs. Initiales explicites
-- (Inclusion des initiales mais on retire les particules ET les initiales de prenoms composes "J-F X." = "J. X." = "J. X. M.")
-\item Initiales déduites de prénoms complets vs. Initiales explicitement fournies
-- (inclusion des initiales, mais on retire les initiales des prénoms composés complets ; et les particules des initiales explicites)
+\item \code{"keep_na"}: leave the form unresolved; each occurrence receives its own
+singleton name group.
+\item \code{"largest_group"}: choose the best candidate by particle explanation,
+complete-name explanation, then frozen occurrence frequency. Remaining
+ties are broken deterministically by the cluster's lexical key.
+\item \code{"largest_if_unique"}: apply the same criteria, but assign only when the
+best candidate is unique before the deterministic tie-break.
 }
 
-Regle generale : Formation des groupes d'auteurs avec le meme nom de famille normalise,
-par inclusion de l'ensemble des prenoms et.ou initiales dans une autre ensemble
+Ambiguous assignments do not modify strict clusters or their sizes. A
+name-only form is not used to create a cluster. Simple two-token
+given-name/surname inversions are flagged in
+\code{author_name_order_candidate} but are never merged automatically.
 
-Enrichissement des groupes par inclusion multi-ensemble : une fois un groupe forme,
-les autres formes doivent etre compatibles avec tous les membres
-p. ex. "J. P. Smith" > "J. Smith" > "Smith" seront regroupes, mais "J. X. Smith" ne pourra pas rejoindre ce groupe (pas d'inclusion dans la forme "J. P. Smith").
+Identity columns are treated as separate namespaces. For example, a value
+in \code{local_id} is compared only with values in \code{local_id}, not with the same
+text in another column. When groups are merged through several identifier
+columns, the links are transitive.
+}
+\examples{
+authors <- data.frame(
+  author_name = c("John Frank Smith", "Frank Smith", "J. F. Smith"),
+  date = c(2020, 2021, 2022),
+  local_id = c("A17", NA, "A17")
+)
+resolve_homonyms(
+  authors, year_col = "date",
+  proof_of_identity_cols = "local_id"
+)
 
-Regles de permutation : avant une comparaison, on retire certaines lettres des initiales et des noms.
-Retrait des noms : on retire la particule (champ "last_norm") et on compare avec une variante de particule en cas de particule d'une seule lettre comme "Ohara" et "O'Hara"
-Retrait des initiales composées : pour certaines permutations on veux retirer les initiales des prénoms composés (p. ex. le "F" de Jean-françois sera retiré)
-Retrait des initiales de particule : on retire l'eventuelle particule des initiales Explicites a observer, p. ex. "J. M. O'Smith" va matcher "J. O. Smith", mais on ne retire pas les particules d'une initiales deduite d'apres un prenom complet
-(et cela dans les 2 groupes a comparer : quelle logique d'entree ? par exemple si "Smith" et "o'" est deja retenue comme particule : on retire le "O." des initiales explicites de l'autre groupe et voila tout, mais pas des initiales deduites... il y a donc des permutations :)
 }
