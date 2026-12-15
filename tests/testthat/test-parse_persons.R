@@ -293,6 +293,10 @@ test_that("parse_persons preserves given tokens and groups", {
     parsed$given_groups,
     c(1L, 1L, 2L, 2L, 3L)
   )
+  expect_equal(
+  parsed$given_initials,
+  c(FALSE, FALSE, FALSE, TRUE, TRUE)
+)
 })
 
 
@@ -302,7 +306,7 @@ test_that("parse_persons handles empty input", {
     character(),
     logical()
   )
-
+  expect_identical(out$given_initials, logical())
   expect_identical(out$first, character())
   expect_identical(out$last, character())
   expect_identical(out$particle, character())

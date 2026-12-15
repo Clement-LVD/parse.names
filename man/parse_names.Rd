@@ -112,6 +112,11 @@ hyphenated given names.
 \item \code{first_norm}, \code{initials_norm}, \code{complete_initials_norm},
 \code{first_initials_explicit_norm}, \code{first_initials_derived_norm}:
 normalized versions of the corresponding given-name fields.
+\item \code{first_names_norm}: normalized complete given-name tokens,
+stored as a list-column.
+\item \code{first_names_components}: original complete given names split
+into their hyphen-separated components, stored as a nested
+list-column. Case and accents are preserved.
 \item \code{last_norm}, \code{last_core_norm}, \code{particle_norm}:
 normalized surname fields. \code{last_norm} combines the particle
 and surname core when both are present.
