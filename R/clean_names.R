@@ -57,6 +57,8 @@ clean_names <- function(x) {
   z <- gsub(regexx, " ", x, perl = TRUE)
   z <- gsub("[\u2010-\u2015]", "-", z, perl = TRUE)
   z <- gsub("[\u2018-\u201B\u02BC\uFF07]", "'", z, perl = TRUE)
+  z <- gsub("([[:alpha:]])'\\s+", "\\1", z, perl = TRUE) # suppress space before a strophe (e.g., O' Connor => O'Connor)
+
   repeat {  # nested parentheses: strip innermost groups until stable
     cleaned <- gsub("\\s*\\([^()]*\\)", " ", z, perl = TRUE)
     if (identical(cleaned, z)) break
@@ -66,4 +68,17 @@ clean_names <- function(x) {
   z <- trimws(gsub("[[:space:]]+", " ", z, perl = TRUE))
   x[] <- z
   x
+}
+
+
+# desaccentuation
+.normalize_first_name_resolve <- function(x) {
+
+  x <- iconv(x, from = "", to = "ASCII//TRANSLIT")
+  x <- tolower(x) #lower va trop loin : on a besoin des majuscules plus tard! 
+  # x <- gsub("([[:alpha:]])'\\s+", "\\1", x, perl = TRUE) #xxx supprimer l'espace avant une apostrophe = envoye avant
+  x <- gsub("-", " ", x, fixed = TRUE) # LES TIRETS SONT NORMALISES EN ESPACE : on perd les prenoms composes ici
+  x <- gsub("[^[:alnum:]]+", " ", x)
+  return(x)
+  # trimws(gsub("[[:space:]]+", " ", x)) #on a deja fait avec le helper d'avant
 }
