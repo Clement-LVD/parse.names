@@ -69,16 +69,3 @@ clean_names <- function(x) {
   x[] <- z
   x
 }
-
-
-# desaccentuation
-.normalize_first_name_resolve <- function(x) {
-
-  x <- iconv(x, from = "", to = "ASCII//TRANSLIT")
-  x <- tolower(x) #lower va trop loin : on a besoin des majuscules plus tard! 
-  # x <- gsub("([[:alpha:]])'\\s+", "\\1", x, perl = TRUE) #xxx supprimer l'espace avant une apostrophe = envoye avant
-  x <- gsub("-", " ", x, fixed = TRUE) # LES TIRETS SONT NORMALISES EN ESPACE : on perd les prenoms composes ici
-  x <- gsub("[^[:alnum:]]+", " ", x)
-  return(x)
-  # trimws(gsub("[[:space:]]+", " ", x)) #on a deja fait avec le helper d'avant
-}

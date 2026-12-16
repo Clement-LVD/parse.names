@@ -189,7 +189,7 @@ resolve_homonyms <- function(
   initial <- function(x) substr(x, 1L, 1L)
 
   full <- normalize_groups(parsed$first_names_components)
-  compound <- normalize_groups(parsed$compound_names_norm)
+  compound <- parsed$compound_names_norm
 
   f <- list(
     last_core = blank_to_na(parsed$last_core_norm),

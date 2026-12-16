@@ -532,3 +532,52 @@ modification over time.
 
 # parse_names(c( "John Hara", "J. Van der Hara", "John O'Hara"))
 ```
+
+## Focus on names normalization
+
+## Text cleaning and normalization
+
+The package distinguishes between text cleaning and name normalization.
+
+### Text cleaning
+
+`clean_names()` applies conservative transformations before parsing:
+
+- Standardizes Unicode whitespace, dashes and apostrophes.
+- Removes parenthetical content, including nested parentheses.
+- Collapses consecutive whitespace and trims leading and trailing
+  spaces.
+- Preserves accents, capitalization and meaningful punctuation.
+
+This operation prepares the input for parsing without changing the
+spelling of name components unnecessarily. It is performed internally by
+`parse_names()`.
+
+### Component normalization
+
+After parsing, name components are normalized for comparison:
+
+- Accents are transliterated to ASCII (`François` → `francois`).
+- Characters are converted to lowercase.
+- Apostrophe prefixes are standardized.
+- Hyphens and punctuation are replaced with spaces.
+- Consecutive whitespace is collapsed.
+
+The original input and parsed components remain available separately.
+Normalized fields are intended for comparison and matching, not display.
+
+### Derived representations
+
+Some fields are not simple normalized copies of parsed components. They
+are derived specifically to support name comparison:
+
+- Explicit initials preserve the initials supplied by the source.
+- Derived initials are extracted from complete given names.
+- Complete initials also expand hyphenated given names into their
+  individual components.
+- Compound given-name components are retained separately to support
+  comparisons between complete names and abbreviated forms.
+
+Keeping these representations separate allows the resolver to
+distinguish information explicitly present in a bibliographic record
+from information derived during parsing.
