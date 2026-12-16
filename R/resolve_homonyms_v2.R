@@ -14,12 +14,18 @@
 #'   unassigned.
 #' @param one_letter_particle_prefix If `TRUE`, allow a single-letter
 #'   apostrophe particle to provide an additional surname comparison key.
+#' @param proof_of_identity_cols Optional character vector of column names
+#'   containing identity evidence. Groups sharing an identical non-missing
+#'   value within one of these columns are merged in a second pass.
+#'   Values are compared exactly. If `NULL` or empty, no second pass
+#'   is performed.
 #' @param progress Print short progress messages.
 #'
-#' @return The input data frame with four additional columns:
-#'   `clean_name`, `author_name_group`, `author_name_order_candidate`, and
-#'   `author_name_resolved`. Unresolved occurrences receive separate
-#'   singleton `author_name_group` values.
+#' @return The input data frame with five additional columns:
+#'   `clean_name`, `author_name_group`, `author_id`,
+#'   `author_name_order_candidate`, and `author_name_resolved`.
+#'   `author_name_group` records the name-based groups, while `author_id`
+#'   records the final groups after optional identity-based merging.
 #'
 #' @details
 #' Forms are first deduplicated using their parsed comparison evidence and
@@ -98,6 +104,20 @@ resolve_homonyms <- function(
     stop("Output columns already exist in `x`: ",
          paste(collisions, collapse = ", "), call. = FALSE)
   }
+# proof of id optional cols :
+  if (!is.null(proof_of_identity_cols)) {
+  if (!is.character(proof_of_identity_cols) ||
+      anyNA(proof_of_identity_cols) ||
+      any(!nzchar(proof_of_identity_cols)) ||
+      anyDuplicated(proof_of_identity_cols) ||
+      any(!proof_of_identity_cols %in% names(x))) {
+    stop(
+      "`proof_of_identity_cols` must contain unique column names ",
+      "present in `x`.",
+      call. = FALSE
+    )
+  }
+}
 
   names_x <- as.character(x[[name_col]])
   if (!length(names_x)) {
@@ -105,6 +125,7 @@ resolve_homonyms <- function(
     x$author_name_group <- integer()
     x$author_name_order_candidate <- logical()
     x$author_name_resolved <- character()
+    x$author_id <- integer()
     return(x)
   }
 
@@ -142,7 +163,15 @@ resolve_homonyms <- function(
   unresolved <- which(is.na(group))
   group[unresolved] <- n_groups + seq_along(unresolved)
   x$author_name_group <- as.integer(group)
-
+  x$author_id <- x$author_name_group
+  # redundant assignment here by default
+  # but there is an optionnal 2nd pass :
+if (!is.null(proof_of_identity_cols) &&
+    length(proof_of_identity_cols)) {
+  x <- merge_group_by_ids( x,
+    author_id_col = "author_id",
+    proof_of_identity_cols = proof_of_identity_cols)
+}
   # Representative: most recent valid clean name of each group.
   rows <- if (is.null(year_col)) seq_along(group) else
     order(-.date_value_resolve(x[[year_col]]), method = "radix")

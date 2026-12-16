@@ -10,6 +10,7 @@ resolve_homonyms(
   year_col = NULL,
   assign_ambiguous_to_largest = TRUE,
   one_letter_particle_prefix = TRUE,
+  proof_of_identity_cols = NULL,
   progress = FALSE
 )
 }
@@ -29,13 +30,20 @@ unassigned.}
 \item{one_letter_particle_prefix}{If \code{TRUE}, allow a single-letter
 apostrophe particle to provide an additional surname comparison key.}
 
+\item{proof_of_identity_cols}{Optional character vector of column names
+containing identity evidence. Groups sharing an identical non-missing
+value within one of these columns are merged in a second pass.
+Values are compared exactly. If \code{NULL} or empty, no second pass
+is performed.}
+
 \item{progress}{Print short progress messages.}
 }
 \value{
-The input data frame with four additional columns:
-\code{clean_name}, \code{author_name_group}, \code{author_name_order_candidate}, and
-\code{author_name_resolved}. Unresolved occurrences receive separate
-singleton \code{author_name_group} values.
+The input data frame with five additional columns:
+\code{clean_name}, \code{author_name_group}, \code{author_id},
+\code{author_name_order_candidate}, and \code{author_name_resolved}.
+\code{author_name_group} records the name-based groups, while \code{author_id}
+records the final groups after optional identity-based merging.
 }
 \description{
 Resolve author-name variants from parsed name evidence. Each distinct

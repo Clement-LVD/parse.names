@@ -105,17 +105,30 @@ test_that("persistent identifiers merge name groups in a second pass", {
   x <- data.frame(
     author_name = c("John Smith", "Jane Doe"),
     author_orcid = c(
-      "https://orcid.org/0000-0002-1825-0097",
+      "0000-0002-1825-0097",
       "0000-0002-1825-0097"
     ),
     stringsAsFactors = FALSE
   )
 
+  # without identity proof :
   out <- resolve_homonyms(x, year_col = NULL)
 
-  expect_false(out$author_name_group[1L] == out$author_name_group[2L])
-  expect_equal(out$author_id[1L], out$author_id[2L])
+expect_false(out$author_name_group[1L] == out$author_name_group[2L])
+expect_false(out$author_id[1L] == out$author_id[2L])
+  # with identity proof :
+  out <- resolve_homonyms(
+  x,
+  year_col = NULL,
+  proof_of_identity_cols = "author_orcid"
+)
+
+expect_false(out$author_name_group[1L] == out$author_name_group[2L])
+expect_equal(out$author_id[1L], out$author_id[2L])
+  
+  
 })
+
 
 
 test_that("simple two-token name-order inversions are flagged, not merged", {
