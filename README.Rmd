@@ -63,7 +63,7 @@ This step is already performed internally by `parse_names()` (see below), so cal
 ```{r}
 
 authors <- c(
-  "Smith, John A.",
+  "Smith, John-Patrick A.",
   "John Smith",
   "Smith J P", "J Smith")
 
@@ -233,13 +233,15 @@ Consequently, "Wang John" will be parsed as `first = "Wang"` and `last = "John"`
 
 XXX TODO : ajouter l'identification des candidats a ce dernier type de permutation : nom et prenoms inverses et that's all.
 
-XXX AJOUT COLONNE : prenoms composés XXX 
+# Resolving algorithm
+
+XXX AJOUT COLONNE RECENTE A FORMALISER : prenoms composes et prenoms composes_norm XXX 
 Pour comparer "Jean françois" et "Jean-françois" et "Jean" proprement. Afin de gérer naturellement l'inclusion
 "Jean-François Marc Smith" qui s'écrit "Jean-François Marc Smith"  et "Jean François Marc Smith", et "Jean-François Smith"... et plus tard on va comparer avec "J. M. Smith", "J. Smith" (donc on veux retirer le "F" !) ou encore "J. F. Smith" et "J. M. Smith" (ne seraient pas captés sinon si on ne retire pas le F pour l'occasion du coté des initiales considérées !)
 
-# Resolving algorithm
-
 ### Grouping algorithm
+
+The algorithm aims to group homonyms together, even if this results in incorrect groupings (e.g., to simplify tables listing authors and reduce the number of operations grouped by author). Settings are available to make the grouping less aggressive.
 
 ```{r}
 authors <- data.frame(
@@ -249,9 +251,10 @@ authors <- data.frame(
     "J. Smith",
     "John O'Smith",
     "John Smith Jr.",
+     "John-Patrick Smith", "J-P Smith", "J-P. Smith", "J. P. OSmith",
     "Jane Smith"
   ),
-  year = c(2018, 2020, 2022, 2021, 2023, 2022)
+  year = c(2018, 2020, 2022, 2021, 2023, 2022, rep(NA, 4 ))
 )
 
 resolved <- resolve_homonyms(
@@ -271,6 +274,8 @@ The `resolve_homonyms()` function adds four columns:
 - clean_name: cleaned author name.
 
 - author_name_group: resolved group identifier.
+
+- author_id: an optional consolidated id from some specific variables, default is the same value as 'author_name_group'.
 
 - author_name_order_candidate: flags potential given-name/surname inversions for review.
 
@@ -308,10 +313,11 @@ Note that the default particle setting is tolerate the particle modification ove
 
 ```
 
-## Focus on names normalization
-## Text cleaning and normalization
+## Focus on names normalization subprocess
 
-The package distinguishes between text cleaning and name normalization.
+### Text cleaning and normalization
+
+The package distinguishes between text cleaning and name normalization. Text cleaning is the first data processing, prior to parse the names.
 
 ### Text cleaning
 

@@ -60,7 +60,7 @@ structured data frame.
 ``` r
 
 authors <- c(
-  "Smith, John A.",
+  "Smith, John-Patrick A.",
   "John Smith",
   "Smith J P", "J Smith")
 
@@ -68,41 +68,43 @@ parsed <- parse_names(authors)
 
 str(parsed)
 #> 'data.frame':    4 obs. of  26 variables:
-#>  $ original                      : chr  "Smith, John A." "John Smith" "Smith J P" "J Smith"
-#>  $ first                         : chr  "John A" "John" "J P" "J"
+#>  $ original                      : chr  "Smith, John-Patrick A." "John Smith" "Smith J P" "J Smith"
+#>  $ first                         : chr  "John-Patrick A" "John" "J P" "J"
 #>  $ last                          : chr  "Smith" "Smith" "Smith" "Smith"
 #>  $ particle                      : chr  NA NA NA NA
 #>  $ suffix                        : chr  NA NA NA NA
 #>  $ parse_scenario                : chr  "comma" "given_first" "surname_first_initials" "given_first"
-#>  $ first_name                    : chr  "John" "John" NA NA
+#>  $ first_name                    : chr  "John-Patrick" "John" NA NA
 #>  $ first_names_norm              :List of 4
-#>   ..$ : chr "john"
+#>   ..$ : chr "john patrick"
 #>   ..$ : chr "john"
 #>   ..$ : chr 
 #>   ..$ : chr 
 #>   ..- attr(*, "class")= chr "AsIs"
 #>  $ first_names_components        :List of 4
 #>   ..$ :List of 1
-#>   .. ..$ : chr "John"
+#>   .. ..$ : chr  "John" "Patrick"
 #>   ..$ :List of 1
 #>   .. ..$ : chr "John"
 #>   ..$ : list()
 #>   ..$ : list()
 #>   ..- attr(*, "class")= chr "AsIs"
 #>  $ compound_names                :List of 4
-#>   ..$ : list()
+#>   ..$ :List of 1
+#>   .. ..$ : chr  "John" "Patrick"
 #>   ..$ : list()
 #>   ..$ : list()
 #>   ..$ : list()
 #>   ..- attr(*, "class")= chr "AsIs"
 #>  $ compound_names_norm           :List of 4
-#>   ..$ : list()
+#>   ..$ :List of 1
+#>   .. ..$ : chr  "john" "patrick"
 #>   ..$ : list()
 #>   ..$ : list()
 #>   ..$ : list()
 #>   ..- attr(*, "class")= chr "AsIs"
 #>  $ first_initials                : chr  "J A" "J" "J P" "J"
-#>  $ complete_initials             : chr  "J A" "J" "J P" "J"
+#>  $ complete_initials             : chr  "J P A" "J" "J P" "J"
 #>  $ first_initials_explicit       : chr  "A" NA "J P" "J"
 #>  $ first_initials_explicit_tokens:List of 4
 #>   ..$ : chr "A"
@@ -114,9 +116,9 @@ str(parsed)
 #>  $ first_initials_explicit_norm  : chr  "a" NA "j p" "j"
 #>  $ first_initials_derived_norm   : chr  "j" "j" NA NA
 #>  $ particle_initials             : chr  NA NA NA NA
-#>  $ first_norm                    : chr  "john a" "john" "j p" "j"
+#>  $ first_norm                    : chr  "john patrick a" "john" "j p" "j"
 #>  $ initials_norm                 : chr  "j a" "j" "j p" "j"
-#>  $ complete_initials_norm        : chr  "j a" "j" "j p" "j"
+#>  $ complete_initials_norm        : chr  "j p a" "j" "j p" "j"
 #>  $ particle_initials_norm        : chr  NA NA NA NA
 #>  $ last_norm                     : chr  "smith" "smith" "smith" "smith"
 #>  $ last_core_norm                : chr  "smith" "smith" "smith" "smith"
@@ -434,18 +436,24 @@ Consequently, “Wang John” will be parsed as `first = "Wang"` and
 XXX TODO : ajouter l’identification des candidats a ce dernier type de
 permutation : nom et prenoms inverses et that’s all.
 
-XXX AJOUT COLONNE : prenoms composés XXX Pour comparer “Jean françois”
-et “Jean-françois” et “Jean” proprement. Afin de gérer naturellement
-l’inclusion “Jean-François Marc Smith” qui s’écrit “Jean-François Marc
-Smith” et “Jean François Marc Smith”, et “Jean-François Smith”… et plus
-tard on va comparer avec “J. M. Smith”, “J. Smith” (donc on veux retirer
-le “F” !) ou encore “J. F. Smith” et “J. M. Smith” (ne seraient pas
-captés sinon si on ne retire pas le F pour l’occasion du coté des
-initiales considérées !)
-
 # Resolving algorithm
 
+XXX AJOUT COLONNE RECENTE A FORMALISER : prenoms composes et prenoms
+composes_norm XXX Pour comparer “Jean françois” et “Jean-françois” et
+“Jean” proprement. Afin de gérer naturellement l’inclusion
+“Jean-François Marc Smith” qui s’écrit “Jean-François Marc Smith” et
+“Jean François Marc Smith”, et “Jean-François Smith”… et plus tard on va
+comparer avec “J. M. Smith”, “J. Smith” (donc on veux retirer le “F” !)
+ou encore “J. F. Smith” et “J. M. Smith” (ne seraient pas captés sinon
+si on ne retire pas le F pour l’occasion du coté des initiales
+considérées !)
+
 ### Grouping algorithm
+
+The algorithm aims to group homonyms together, even if this results in
+incorrect groupings (e.g., to simplify tables listing authors and reduce
+the number of operations grouped by author). Settings are available to
+make the grouping less aggressive.
 
 ``` r
 authors <- data.frame(
@@ -455,9 +463,10 @@ authors <- data.frame(
     "J. Smith",
     "John O'Smith",
     "John Smith Jr.",
+     "John-Patrick Smith", "J-P Smith", "J-P. Smith", "J. P. OSmith",
     "Jane Smith"
   ),
-  year = c(2018, 2020, 2022, 2021, 2023, 2022)
+  year = c(2018, 2020, 2022, 2021, 2023, 2022, rep(NA, 4 ))
 )
 
 resolved <- resolve_homonyms(
@@ -469,20 +478,28 @@ resolved <- resolve_homonyms(
 )
 
 resolved
-#>      author_name year     clean_name author_name_order_candidate
-#> 1     John Smith 2018     John Smith                       FALSE
-#> 2      Smith, J. 2020      Smith, J.                       FALSE
-#> 3       J. Smith 2022       J. Smith                       FALSE
-#> 4   John O'Smith 2021   John O'Smith                       FALSE
-#> 5 John Smith Jr. 2023 John Smith Jr.                       FALSE
-#> 6     Jane Smith 2022     Jane Smith                       FALSE
-#>   author_name_group author_name_resolved
-#> 1                 1       John Smith Jr.
-#> 2                 1       John Smith Jr.
-#> 3                 1       John Smith Jr.
-#> 4                 1       John Smith Jr.
-#> 5                 1       John Smith Jr.
-#> 6                 2           Jane Smith
+#>           author_name year         clean_name author_name_order_candidate
+#> 1          John Smith 2018         John Smith                       FALSE
+#> 2           Smith, J. 2020          Smith, J.                       FALSE
+#> 3            J. Smith 2022           J. Smith                       FALSE
+#> 4        John O'Smith 2021       John O'Smith                       FALSE
+#> 5      John Smith Jr. 2023     John Smith Jr.                       FALSE
+#> 6  John-Patrick Smith 2022 John-Patrick Smith                       FALSE
+#> 7           J-P Smith   NA          J-P Smith                       FALSE
+#> 8          J-P. Smith   NA         J-P. Smith                       FALSE
+#> 9        J. P. OSmith   NA       J. P. OSmith                       FALSE
+#> 10         Jane Smith   NA         Jane Smith                       FALSE
+#>    author_name_group author_id author_name_resolved
+#> 1                  1         1       John Smith Jr.
+#> 2                  1         1       John Smith Jr.
+#> 3                  1         1       John Smith Jr.
+#> 4                  1         1       John Smith Jr.
+#> 5                  1         1       John Smith Jr.
+#> 6                  1         1       John Smith Jr.
+#> 7                  1         1       John Smith Jr.
+#> 8                  1         1       John Smith Jr.
+#> 9                  1         1       John Smith Jr.
+#> 10                 2         2           Jane Smith
 ```
 
 The `resolve_homonyms()` function adds four columns:
@@ -490,6 +507,9 @@ The `resolve_homonyms()` function adds four columns:
 - clean_name: cleaned author name.
 
 - author_name_group: resolved group identifier.
+
+- author_id: an optional consolidated id from some specific variables,
+  default is the same value as ‘author_name_group’.
 
 - author_name_order_candidate: flags potential given-name/surname
   inversions for review.
@@ -533,11 +553,12 @@ modification over time.
 # parse_names(c( "John Hara", "J. Van der Hara", "John O'Hara"))
 ```
 
-## Focus on names normalization
+## Focus on names normalization subprocess
 
-## Text cleaning and normalization
+### Text cleaning and normalization
 
 The package distinguishes between text cleaning and name normalization.
+Text cleaning is the first data processing, prior to parse the names.
 
 ### Text cleaning
 
