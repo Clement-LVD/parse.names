@@ -236,3 +236,74 @@ XXX TODO : ajouter l'identification des candidats a ce dernier type de permutati
 XXX AJOUT COLONNE : prenoms composés XXX 
 Pour comparer "Jean françois" et "Jean-françois" et "Jean" proprement. Afin de gérer naturellement l'inclusion
 "Jean-François Marc Smith" qui s'écrit "Jean-François Marc Smith"  et "Jean François Marc Smith", et "Jean-François Smith"... et plus tard on va comparer avec "J. M. Smith", "J. Smith" (donc on veux retirer le "F" !) ou encore "J. F. Smith" et "J. M. Smith" (ne seraient pas captés sinon si on ne retire pas le F pour l'occasion du coté des initiales considérées !)
+
+# Resolving algorithm
+
+### Grouping algorithm
+
+```{r}
+authors <- data.frame(
+  author_name = c(
+    "John Smith",
+    "Smith, J.",
+    "J. Smith",
+    "John O'Smith",
+    "John Smith Jr.",
+    "Jane Smith"
+  ),
+  year = c(2018, 2020, 2022, 2021, 2023, 2022)
+)
+
+resolved <- resolve_homonyms(
+  authors,
+  name_col = "author_name",
+  year_col = "year",
+  assign_ambiguous_to_largest = TRUE,
+  one_letter_particle_prefix = TRUE
+)
+
+resolved
+
+```
+
+The `resolve_homonyms()` function adds four columns:
+
+- clean_name: cleaned author name.
+
+- author_name_group: resolved group identifier.
+
+- author_name_order_candidate: flags potential given-name/surname inversions for review.
+
+- author_name_resolved: representative name selected for each group, preferring the most recent occurrence.
+
+## Details
+Several steps are used by the grouping algorithm.
+
+| Step | Operation | Logic |
+|---|---|---|
+| 1 | Parsing | Extract surname cores, particles, given names, initials and suffixes. |
+| 2 | Deduplication | Group identical parsed forms while retaining occurrence frequencies. |
+| 3 | Surname normalization | Group by surname core; optionally normalize single-letter apostrophe particles as surname aliases. |
+| 4 | Suffix matching | Handle forms without given-name evidence separately, using suffix compatibility. |
+| 5 | Complete-name comparison | Compare given-name components using order-independent multiset inclusion, with limited compound-name reduction. |
+| 6 | Derived-to-explicit initials | Compare derived initials against explicit initials, accounting for particle and compound-name evidence. |
+| 7 | Explicit-initial comparison | Compare explicit initials after applicable particle and compound-component adjustments. |
+| 8 | Strict clustering | Require pairwise compatibility between all informative forms within a group. |
+| 9 | Ambiguity resolution | Assign forms matching one group; optionally assign ambiguous forms to a uniquely largest compatible group. |
+| 10 | Representative selection | Select the most recent valid cleaned name, or the first occurrence if no date is provided. |
+
+**Key principles**
+
+- Comparisons are cumulative: positive evidence supports a match; contradictory evidence rejects it.
+- Names and initials are compared as unordered multisets, preserving duplicates.
+- Derived initials are never reduced; particle and compound adjustments apply only to explicit initials.
+- Ambiguous forms never merge otherwise distinct groups.
+- Unresolved occurrences receive separate group identifiers.
+
+Note that the default particle setting is tolerate the particle modification over time.
+
+```{r}
+
+# parse_names(c( "John Hara", "J. Van der Hara", "John O'Hara"))
+
+```

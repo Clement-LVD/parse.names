@@ -67,34 +67,60 @@ authors <- c(
 parsed <- parse_names(authors)
 
 str(parsed)
-#> 'data.frame':    4 obs. of  22 variables:
-#>  $ original                    : chr  "Smith, John A." "John Smith" "Smith J P" "J Smith"
-#>  $ first                       : chr  "John A" "John" "J P" "J"
-#>  $ last                        : chr  "Smith" "Smith" "Smith" "Smith"
-#>  $ particle                    : chr  NA NA NA NA
-#>  $ suffix                      : chr  NA NA NA NA
-#>  $ parse_scenario              : chr  "comma" "given_first" "surname_first_initials" "given_first"
-#>  $ first_name                  : chr  "John" "John" NA NA
-#>  $ first_names_norm            :List of 4
+#> 'data.frame':    4 obs. of  26 variables:
+#>  $ original                      : chr  "Smith, John A." "John Smith" "Smith J P" "J Smith"
+#>  $ first                         : chr  "John A" "John" "J P" "J"
+#>  $ last                          : chr  "Smith" "Smith" "Smith" "Smith"
+#>  $ particle                      : chr  NA NA NA NA
+#>  $ suffix                        : chr  NA NA NA NA
+#>  $ parse_scenario                : chr  "comma" "given_first" "surname_first_initials" "given_first"
+#>  $ first_name                    : chr  "John" "John" NA NA
+#>  $ first_names_norm              :List of 4
 #>   ..$ : chr "john"
 #>   ..$ : chr "john"
 #>   ..$ : chr 
 #>   ..$ : chr 
 #>   ..- attr(*, "class")= chr "AsIs"
-#>  $ first_initials              : chr  "J A" "J" "J P" "J"
-#>  $ complete_initials           : chr  "J A" "J" "J P" "J"
-#>  $ first_initials_explicit     : chr  "A" NA "J P" "J"
-#>  $ first_initials_derived      : chr  "J" "J" NA NA
-#>  $ first_initials_explicit_norm: chr  "a" NA "j p" "j"
-#>  $ first_initials_derived_norm : chr  "j" "j" NA NA
-#>  $ particle_initials           : chr  NA NA NA NA
-#>  $ first_norm                  : chr  "john a" "john" "j p" "j"
-#>  $ initials_norm               : chr  "j a" "j" "j p" "j"
-#>  $ complete_initials_norm      : chr  "j a" "j" "j p" "j"
-#>  $ particle_initials_norm      : chr  NA NA NA NA
-#>  $ last_norm                   : chr  "smith" "smith" "smith" "smith"
-#>  $ last_core_norm              : chr  "smith" "smith" "smith" "smith"
-#>  $ particle_norm               : chr  NA NA NA NA
+#>  $ first_names_components        :List of 4
+#>   ..$ :List of 1
+#>   .. ..$ : chr "John"
+#>   ..$ :List of 1
+#>   .. ..$ : chr "John"
+#>   ..$ : list()
+#>   ..$ : list()
+#>   ..- attr(*, "class")= chr "AsIs"
+#>  $ compound_names                :List of 4
+#>   ..$ : list()
+#>   ..$ : list()
+#>   ..$ : list()
+#>   ..$ : list()
+#>   ..- attr(*, "class")= chr "AsIs"
+#>  $ compound_names_norm           :List of 4
+#>   ..$ : list()
+#>   ..$ : list()
+#>   ..$ : list()
+#>   ..$ : list()
+#>   ..- attr(*, "class")= chr "AsIs"
+#>  $ first_initials                : chr  "J A" "J" "J P" "J"
+#>  $ complete_initials             : chr  "J A" "J" "J P" "J"
+#>  $ first_initials_explicit       : chr  "A" NA "J P" "J"
+#>  $ first_initials_explicit_tokens:List of 4
+#>   ..$ : chr "A"
+#>   ..$ : chr 
+#>   ..$ : chr  "J" "P"
+#>   ..$ : chr "J"
+#>   ..- attr(*, "class")= chr "AsIs"
+#>  $ first_initials_derived        : chr  "J" "J" NA NA
+#>  $ first_initials_explicit_norm  : chr  "a" NA "j p" "j"
+#>  $ first_initials_derived_norm   : chr  "j" "j" NA NA
+#>  $ particle_initials             : chr  NA NA NA NA
+#>  $ first_norm                    : chr  "john a" "john" "j p" "j"
+#>  $ initials_norm                 : chr  "j a" "j" "j p" "j"
+#>  $ complete_initials_norm        : chr  "j a" "j" "j p" "j"
+#>  $ particle_initials_norm        : chr  NA NA NA NA
+#>  $ last_norm                     : chr  "smith" "smith" "smith" "smith"
+#>  $ last_core_norm                : chr  "smith" "smith" "smith" "smith"
+#>  $ particle_norm                 : chr  NA NA NA NA
 ```
 
 The output preserves the original input and provides several
@@ -163,33 +189,58 @@ variants <- c( "Jean-François Martin", "Jean François Martin", "Martin, J-F")
 parsed_variants <- parse_names(variants)
 
 str(parsed_variants)
-#> 'data.frame':    3 obs. of  22 variables:
-#>  $ original                    : chr  "Jean-François Martin" "Jean François Martin" "Martin, J-F"
-#>  $ first                       : chr  "Jean-François" "Jean François" "J-F"
-#>  $ last                        : chr  "Martin" "Martin" "Martin"
-#>  $ particle                    : chr  NA NA NA
-#>  $ suffix                      : chr  NA NA NA
-#>  $ parse_scenario              : chr  "given_first" "given_first" "comma"
-#>  $ first_name                  : chr  "Jean-François" "Jean" NA
-#>  $ first_names_norm            :List of 3
+#> 'data.frame':    3 obs. of  26 variables:
+#>  $ original                      : chr  "Jean-François Martin" "Jean François Martin" "Martin, J-F"
+#>  $ first                         : chr  "Jean-François" "Jean François" "J-F"
+#>  $ last                          : chr  "Martin" "Martin" "Martin"
+#>  $ particle                      : chr  NA NA NA
+#>  $ suffix                        : chr  NA NA NA
+#>  $ parse_scenario                : chr  "given_first" "given_first" "comma"
+#>  $ first_name                    : chr  "Jean-François" "Jean" NA
+#>  $ first_names_norm              :List of 3
 #>   ..$ : chr "jean francois"
 #>   ..$ : chr  "jean" "francois"
 #>   ..$ : chr 
 #>   ..- attr(*, "class")= chr "AsIs"
-#>  $ first_initials              : chr  "J" "J F" "J F"
-#>  $ complete_initials           : chr  "J F" "J F" "J F"
-#>  $ first_initials_explicit     : chr  NA NA "J F"
-#>  $ first_initials_derived      : chr  "J" "J F" NA
-#>  $ first_initials_explicit_norm: chr  NA NA "j f"
-#>  $ first_initials_derived_norm : chr  "j" "j f" NA
-#>  $ particle_initials           : chr  NA NA NA
-#>  $ first_norm                  : chr  "jean francois" "jean francois" "j f"
-#>  $ initials_norm               : chr  "j" "j f" "j f"
-#>  $ complete_initials_norm      : chr  "j f" "j f" "j f"
-#>  $ particle_initials_norm      : chr  NA NA NA
-#>  $ last_norm                   : chr  "martin" "martin" "martin"
-#>  $ last_core_norm              : chr  "martin" "martin" "martin"
-#>  $ particle_norm               : chr  NA NA NA
+#>  $ first_names_components        :List of 3
+#>   ..$ :List of 1
+#>   .. ..$ : chr  "Jean" "François"
+#>   ..$ :List of 2
+#>   .. ..$ : chr "Jean"
+#>   .. ..$ : chr "François"
+#>   ..$ : list()
+#>   ..- attr(*, "class")= chr "AsIs"
+#>  $ compound_names                :List of 3
+#>   ..$ :List of 1
+#>   .. ..$ : chr  "Jean" "François"
+#>   ..$ : list()
+#>   ..$ : list()
+#>   ..- attr(*, "class")= chr "AsIs"
+#>  $ compound_names_norm           :List of 3
+#>   ..$ :List of 1
+#>   .. ..$ : chr  "jean" "francois"
+#>   ..$ : list()
+#>   ..$ : list()
+#>   ..- attr(*, "class")= chr "AsIs"
+#>  $ first_initials                : chr  "J" "J F" "J F"
+#>  $ complete_initials             : chr  "J F" "J F" "J F"
+#>  $ first_initials_explicit       : chr  NA NA "J F"
+#>  $ first_initials_explicit_tokens:List of 3
+#>   ..$ : chr 
+#>   ..$ : chr 
+#>   ..$ : chr "J-F"
+#>   ..- attr(*, "class")= chr "AsIs"
+#>  $ first_initials_derived        : chr  "J" "J F" NA
+#>  $ first_initials_explicit_norm  : chr  NA NA "j f"
+#>  $ first_initials_derived_norm   : chr  "j" "j f" NA
+#>  $ particle_initials             : chr  NA NA NA
+#>  $ first_norm                    : chr  "jean francois" "jean francois" "j f"
+#>  $ initials_norm                 : chr  "j" "j f" "j f"
+#>  $ complete_initials_norm        : chr  "j f" "j f" "j f"
+#>  $ particle_initials_norm        : chr  NA NA NA
+#>  $ last_norm                     : chr  "martin" "martin" "martin"
+#>  $ last_core_norm                : chr  "martin" "martin" "martin"
+#>  $ particle_norm                 : chr  NA NA NA
 ```
 
 These records do not contain the same information, but their normalized
@@ -216,51 +267,60 @@ parse_names(x)
 #> 6     J Van der Berg     J Berg  Van der   <NA>            given_first
 #> 7  John Van der Berg  John Berg  Van der   <NA>            given_first
 #> 8  John van der Berg  John Berg  van der   <NA>            given_first
-#>   first_name first_names_norm first_initials complete_initials
-#> 1       John             john              J                 J
-#> 2       John             john              J                 J
-#> 3       <NA>                               J                 J
-#> 4       <NA>                               J                 J
-#> 5       <NA>                               J                 J
-#> 6       <NA>                               J                 J
-#> 7       John             john              J                 J
-#> 8       John             john              J                 J
-#>   first_initials_explicit first_initials_derived first_initials_explicit_norm
-#> 1                    <NA>                      J                         <NA>
-#> 2                    <NA>                      J                         <NA>
-#> 3                       J                   <NA>                            j
-#> 4                       J                   <NA>                            j
-#> 5                       J                   <NA>                            j
-#> 6                       J                   <NA>                            j
-#> 7                    <NA>                      J                         <NA>
-#> 8                    <NA>                      J                         <NA>
-#>   first_initials_derived_norm particle_initials first_norm initials_norm
-#> 1                           j               V d       john             j
-#> 2                           j               V d       john             j
-#> 3                        <NA>               V d          j             j
-#> 4                        <NA>               V d          j             j
-#> 5                        <NA>               V d          j             j
-#> 6                        <NA>               V d          j             j
-#> 7                           j               V d       john             j
-#> 8                           j               v d       john             j
-#>   complete_initials_norm particle_initials_norm    last_norm last_core_norm
-#> 1                      j                    v d van der berg           berg
-#> 2                      j                    v d van der berg           berg
-#> 3                      j                    v d van der berg           berg
-#> 4                      j                    v d van der berg           berg
-#> 5                      j                    v d van der berg           berg
-#> 6                      j                    v d van der berg           berg
-#> 7                      j                    v d van der berg           berg
-#> 8                      j                    v d van der berg           berg
-#>   particle_norm
-#> 1       van der
-#> 2       van der
-#> 3       van der
-#> 4       van der
-#> 5       van der
-#> 6       van der
-#> 7       van der
-#> 8       van der
+#>   first_name first_names_norm first_names_components compound_names
+#> 1       John             john                   John               
+#> 2       John             john                   John               
+#> 3       <NA>                                                       
+#> 4       <NA>                                                       
+#> 5       <NA>                                                       
+#> 6       <NA>                                                       
+#> 7       John             john                   John               
+#> 8       John             john                   John               
+#>   compound_names_norm first_initials complete_initials first_initials_explicit
+#> 1                                  J                 J                    <NA>
+#> 2                                  J                 J                    <NA>
+#> 3                                  J                 J                       J
+#> 4                                  J                 J                       J
+#> 5                                  J                 J                       J
+#> 6                                  J                 J                       J
+#> 7                                  J                 J                    <NA>
+#> 8                                  J                 J                    <NA>
+#>   first_initials_explicit_tokens first_initials_derived
+#> 1                                                     J
+#> 2                                                     J
+#> 3                              J                   <NA>
+#> 4                              J                   <NA>
+#> 5                              J                   <NA>
+#> 6                              J                   <NA>
+#> 7                                                     J
+#> 8                                                     J
+#>   first_initials_explicit_norm first_initials_derived_norm particle_initials
+#> 1                         <NA>                           j               V d
+#> 2                         <NA>                           j               V d
+#> 3                            j                        <NA>               V d
+#> 4                            j                        <NA>               V d
+#> 5                            j                        <NA>               V d
+#> 6                            j                        <NA>               V d
+#> 7                         <NA>                           j               V d
+#> 8                         <NA>                           j               v d
+#>   first_norm initials_norm complete_initials_norm particle_initials_norm
+#> 1       john             j                      j                    v d
+#> 2       john             j                      j                    v d
+#> 3          j             j                      j                    v d
+#> 4          j             j                      j                    v d
+#> 5          j             j                      j                    v d
+#> 6          j             j                      j                    v d
+#> 7       john             j                      j                    v d
+#> 8       john             j                      j                    v d
+#>      last_norm last_core_norm particle_norm
+#> 1 van der berg           berg       van der
+#> 2 van der berg           berg       van der
+#> 3 van der berg           berg       van der
+#> 4 van der berg           berg       van der
+#> 5 van der berg           berg       van der
+#> 6 van der berg           berg       van der
+#> 7 van der berg           berg       van der
+#> 8 van der berg           berg       van der
 ```
 
 ## Parsing rules
@@ -382,3 +442,93 @@ tard on va comparer avec “J. M. Smith”, “J. Smith” (donc on veux retirer
 le “F” !) ou encore “J. F. Smith” et “J. M. Smith” (ne seraient pas
 captés sinon si on ne retire pas le F pour l’occasion du coté des
 initiales considérées !)
+
+# Resolving algorithm
+
+### Grouping algorithm
+
+``` r
+authors <- data.frame(
+  author_name = c(
+    "John Smith",
+    "Smith, J.",
+    "J. Smith",
+    "John O'Smith",
+    "John Smith Jr.",
+    "Jane Smith"
+  ),
+  year = c(2018, 2020, 2022, 2021, 2023, 2022)
+)
+
+resolved <- resolve_homonyms(
+  authors,
+  name_col = "author_name",
+  year_col = "year",
+  assign_ambiguous_to_largest = TRUE,
+  one_letter_particle_prefix = TRUE
+)
+
+resolved
+#>      author_name year     clean_name author_name_order_candidate
+#> 1     John Smith 2018     John Smith                       FALSE
+#> 2      Smith, J. 2020      Smith, J.                       FALSE
+#> 3       J. Smith 2022       J. Smith                       FALSE
+#> 4   John O'Smith 2021   John O'Smith                       FALSE
+#> 5 John Smith Jr. 2023 John Smith Jr.                       FALSE
+#> 6     Jane Smith 2022     Jane Smith                       FALSE
+#>   author_name_group author_name_resolved
+#> 1                 1       John Smith Jr.
+#> 2                 1       John Smith Jr.
+#> 3                 1       John Smith Jr.
+#> 4                 1       John Smith Jr.
+#> 5                 1       John Smith Jr.
+#> 6                 2           Jane Smith
+```
+
+The `resolve_homonyms()` function adds four columns:
+
+- clean_name: cleaned author name.
+
+- author_name_group: resolved group identifier.
+
+- author_name_order_candidate: flags potential given-name/surname
+  inversions for review.
+
+- author_name_resolved: representative name selected for each group,
+  preferring the most recent occurrence.
+
+## Details
+
+Several steps are used by the grouping algorithm.
+
+| Step | Operation | Logic |
+|----|----|----|
+| 1 | Parsing | Extract surname cores, particles, given names, initials and suffixes. |
+| 2 | Deduplication | Group identical parsed forms while retaining occurrence frequencies. |
+| 3 | Surname normalization | Group by surname core; optionally normalize single-letter apostrophe particles as surname aliases. |
+| 4 | Suffix matching | Handle forms without given-name evidence separately, using suffix compatibility. |
+| 5 | Complete-name comparison | Compare given-name components using order-independent multiset inclusion, with limited compound-name reduction. |
+| 6 | Derived-to-explicit initials | Compare derived initials against explicit initials, accounting for particle and compound-name evidence. |
+| 7 | Explicit-initial comparison | Compare explicit initials after applicable particle and compound-component adjustments. |
+| 8 | Strict clustering | Require pairwise compatibility between all informative forms within a group. |
+| 9 | Ambiguity resolution | Assign forms matching one group; optionally assign ambiguous forms to a uniquely largest compatible group. |
+| 10 | Representative selection | Select the most recent valid cleaned name, or the first occurrence if no date is provided. |
+
+**Key principles**
+
+- Comparisons are cumulative: positive evidence supports a match;
+  contradictory evidence rejects it.
+- Names and initials are compared as unordered multisets, preserving
+  duplicates.
+- Derived initials are never reduced; particle and compound adjustments
+  apply only to explicit initials.
+- Ambiguous forms never merge otherwise distinct groups.
+- Unresolved occurrences receive separate group identifiers.
+
+Note that the default particle setting is tolerate the particle
+modification over time.
+
+``` r
+
+# parse_names(c( "John Hara", "J. Van der Hara", "John O'Hara"))
+```

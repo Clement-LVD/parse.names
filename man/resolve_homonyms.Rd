@@ -8,8 +8,8 @@ resolve_homonyms(
   x,
   name_col = "author_name",
   year_col = NULL,
-  ambiguous = c("largest_group", "keep_na", "largest_if_unique"),
-  proof_of_identity_cols = character(),
+  assign_ambiguous_to_largest = TRUE,
+  one_letter_particle_prefix = TRUE,
   progress = FALSE
 )
 }
@@ -18,87 +18,74 @@ resolve_homonyms(
 
 \item{name_col}{Name of the column containing the original author names.}
 
-\item{year_col}{Optional date or year column used to select representative
-values. The most recent non-missing value is preferred. If \code{NULL}, the
-first occurrence is preferred.}
+\item{year_col}{Optional date or year column used to select the
+representative name. The most recent non-missing value is preferred.
+If \code{NULL}, the first occurrence is preferred.}
 
-\item{ambiguous}{How to assign a name form compatible with several strict
-name clusters. One of \code{"largest_group"}, \code{"keep_na"}, or
-\code{"largest_if_unique"}.}
+\item{assign_ambiguous_to_largest}{If \code{TRUE}, assign ambiguous forms to
+their uniquely largest compatible group. Otherwise, leave them
+unassigned.}
 
-\item{proof_of_identity_cols}{Character vector naming columns that contain
-already-cleaned identity identifiers. Values are compared exactly within
-each column; no trimming, case conversion, prefix removal, or other
-normalization is performed. \code{NULL} and \code{character()} disable this pass.}
+\item{one_letter_particle_prefix}{If \code{TRUE}, allow a single-letter
+apostrophe particle to provide an additional surname comparison key.}
 
 \item{progress}{Print short progress messages.}
 }
 \value{
-The input data frame with additional columns:
-\code{clean_name}, \code{author_name_group}, \code{author_name_order_candidate},
-\code{author_resolved_id}, \code{author_name_resolved}, and one
-\verb{resolved_<column>} for every column named in
-\code{proof_of_identity_cols}. \code{author_name_group} identifies the first-pass
-name cluster; \code{author_resolved_id} identifies the final group after
-identifier-based merging. Each \verb{resolved_<column>} contains the most
-recent non-missing value of its corresponding source column within the
-final group.
+The input data frame with four additional columns:
+\code{clean_name}, \code{author_name_group}, \code{author_name_order_candidate}, and
+\code{author_name_resolved}. Unresolved occurrences receive separate
+singleton \code{author_name_group} values.
 }
 \description{
-Resolve author-name variants in two passes: first from parsed name evidence,
-then by merging name groups that share user-supplied identity identifiers.
+Resolve author-name variants from parsed name evidence. Each distinct
+surname core is handled independently, and only name forms supported by
+compatible given-name evidence are grouped.
 }
 \details{
-The first pass compares distinct parsed name forms within surname blocks.
-The second pass merges the resulting name groups when they share an exact,
-non-missing value in at least one explicitly supplied identity column.
-Values from different identity columns are never compared with each other.
-The user is responsible for making identifiers comparable before calling
-this function.
+Forms are first deduplicated using their parsed comparison evidence and
+grouped by \code{last_core_norm}. A surname block containing a single distinct
+form is assigned immediately. Forms without complete given names or
+initials are handled separately using suffix compatibility; they are not
+sent through the given-name resolver.
 
-\strong{Name-comparison rules}\tabular{ll}{
-   Evidence \tab Rule \cr
-   Surname \tab \code{last_core_norm} must match. A one-letter apostrophe particle may also explain a leading letter in the other surname form (e.g. \verb{O'Hara} / \code{Ohara}). \cr
-   Suffix \tab Two different known suffixes are incompatible; a missing suffix does not block a match. \cr
-   Complete given names \tab When both forms contain complete given names, their normalized components must be nested by multiset inclusion. Order is ignored. \cr
-   Initials \tab Derived and explicit initials are compared as unordered multisets. One side may contain additional initials; neither side may contain an unexplained conflicting initial. \cr
-   Compound given names \tab Internal initials of hyphenated given-name tokens are optional evidence. They may be omitted when comparing explicit initials if the cluster contains the corresponding compound-name evidence. \cr
-   Particles \tab Particle initials found elsewhere in the candidate cluster may explain a form's \strong{explicit} initials, one occurrence at a time. They never explain derived initials. \cr
-   Clusters \tab Every form added to a cluster must be compatible with all its members. A form compatible with multiple clusters is a bridge and cannot merge them. \cr
+\strong{Comparison permutations}\tabular{lll}{
+   Form A \tab Form B \tab Permutation before comparison \cr
+   Complete compound name \tab Complete non-compound name \tab Reduce the compound in A to its first component; never reduce both sides. \cr
+   Complete non-compound name \tab Complete compound name \tab Reduce the compound in B to its first component; never reduce both sides. \cr
+   Complete name \tab Explicit initials \tab Compare A's derived initials unchanged with B's explicit initials after applicable particle and compound-component initials are removed. \cr
+   Explicit initials \tab Complete name \tab Apply the same rule in the opposite direction. \cr
+   Explicit initials \tab Explicit initials \tab Remove particle initials explained by the other forms and optional compound-component initials on both explicit vectors. \cr
 }
 
 
-Forms compatible with exactly one cluster are assigned automatically.
-Ambiguous forms are handled as follows:
-\itemize{
-\item \code{"keep_na"}: leave the form unresolved; each occurrence receives its own
-singleton name group.
-\item \code{"largest_group"}: choose the best candidate by particle explanation,
-complete-name explanation, then frozen occurrence frequency. Remaining
-ties are broken deterministically by the cluster's lexical key.
-\item \code{"largest_if_unique"}: apply the same criteria, but assign only when the
-best candidate is unique before the deterministic tie-break.
-}
+The three passes run cumulatively: complete names, complete-name-derived
+initials against explicit initials, then explicit initials against explicit
+initials. Each pass returns compatible, incompatible, or no evidence. Any
+incompatibility rejects the pair immediately; at least one positive
+comparison is required. Particle and compound reductions apply only to
+explicit initials. Derived initials are always calculated from the primary
+given-name tokens and are never reduced. Thus \code{J-F} is expanded to \verb{J F}
+and can support \code{Jean-François}, while the derived initials of
+\code{Jean-François} remain \code{J}.
 
-Ambiguous assignments do not modify strict clusters or their sizes. A
-name-only form is not used to create a cluster. Simple two-token
-given-name/surname inversions are flagged in
-\code{author_name_order_candidate} but are never merged automatically.
+Groups are strict: every pair of informative forms in a group must be
+compatible. A form compatible with multiple groups is a bridge and is
+kept ambiguous rather than merging those groups.
 
-Identity columns are treated as separate namespaces. For example, a value
-in \code{local_id} is compared only with values in \code{local_id}, not with the same
-text in another column. When groups are merged through several identifier
-columns, the links are transitive.
+Forms compatible with exactly one group are assigned automatically.
+Ambiguous forms remain unassigned when
+\code{assign_ambiguous_to_largest = FALSE}. When \code{TRUE}, they are assigned
+to the largest compatible group, provided that it is uniquely largest.
+
+Simple two-token given-name/surname inversions are flagged in
+\code{author_name_order_candidate}; they are never merged automatically.
 }
 \examples{
 authors <- data.frame(
   author_name = c("John Frank Smith", "Frank Smith", "J. F. Smith"),
-  date = c(2020, 2021, 2022),
-  local_id = c("A17", NA, "A17")
+  date = c(2020, 2021, 2022)
 )
-resolve_homonyms(
-  authors, year_col = "date",
-  proof_of_identity_cols = "local_id"
-)
+resolve_homonyms(authors, year_col = "date")
 
 }
