@@ -74,6 +74,7 @@ resolve_homonyms <- function(
   year_col = NULL,
   assign_ambiguous_to_largest = TRUE,
   one_letter_particle_prefix = TRUE,
+  proof_of_identity_cols = NULL,
   progress = FALSE
 ) {
   if (!is.data.frame(x) || anyDuplicated(names(x))) {

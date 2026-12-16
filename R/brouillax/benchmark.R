@@ -48,7 +48,7 @@ t_parse <- system.time({
 # 2. Homonym resolution (includes parsing internally)
 gc()
 t_resolve <- system.time({
-  resolved <- resolve_homonyms(
+  resolved <- resolve_homonyms(progress = T,
     x,
     name_col = "author_name",
     year_col = NULL,
@@ -71,7 +71,7 @@ scaling <- do.call(rbind, lapply(sizes, function(size) {
   gc()
 
   elapsed <- system.time(
-    resolve_homonyms(
+    resolve_homonyms(progress = TRUE,
       x[seq_len(size), , drop = FALSE],
       name_col = "author_name",
       year_col = NULL,
