@@ -149,14 +149,41 @@ resolve_homonyms <- function(
 
   form_group <- rep(NA_integer_, length(surname))
   n_groups <- 0L
-  for (ids in blocks) {
-    local <- if (length(ids) == 1L) 1L else .cluster_block_resolve(
-      lapply(forms[names(forms) != "id"], `[`, ids),
-      frequency[ids], assign_ambiguous_to_largest
-    )
-    form_group[ids] <- n_groups + local
-    n_groups <- n_groups + max(0L, local, attr(local, "n_clusters"), na.rm = TRUE)
+
+  # progres indicator by block:
+  n_blocks <- length(blocks)
+
+if (progress) {
+  cat("Resolving surname blocks: 0%", appendLF = FALSE)
+  flush.console()
+}
+
+update_every <- max(1L, ceiling(n_blocks / 100L))
+last_pct <- 0L
+
+for (i in seq_along(blocks)) {
+  ids <- blocks[[i]]
+
+  local <- if (length(ids) == 1L) 1L else .cluster_block_resolve(
+    lapply(forms[names(forms) != "id"], `[`, ids),
+    frequency[ids], assign_ambiguous_to_largest
+  )
+
+  form_group[ids] <- n_groups + local
+  n_groups <- n_groups + max(0L, local, attr(local, "n_clusters"), na.rm = TRUE)
+
+  if (progress && (i %% update_every == 0L || i == n_blocks)) {
+    pct <- as.integer(100 * i / n_blocks)
+
+    if (pct > last_pct) {
+      cat("\rResolving surname blocks: ", pct, "%", sep = "")
+      flush.console()
+      last_pct <- pct
+    }
   }
+}
+
+if (progress) cat("\n")
 
   # Unresolved occurrences become singleton groups.
   group <- form_group[row_form]
