@@ -263,6 +263,19 @@
   .collapse(x, grp, np)
 }
 
+#' Extract compound given names
+#'
+#' @param nodot Given-name tokens.
+#' @param grp Input-name indices.
+#' @param complete Indices of complete given-name tokens.
+#' @param np Number of input names.
+#' @return Nested list of compound given names.
+#' @keywords internal
+.compound_names <- function(nodot, grp, complete, np) {
+  x <- strsplit(nodot[complete], "-", fixed = TRUE)
+  keep <- lengths(x) > 1L
+  .split_by_group(x[keep], grp[complete][keep], np, empty = list())
+}
 
 #' Derive given-name fields
 #'
@@ -291,6 +304,7 @@
     first_names_norm = .derive_first_names_norm(nodot, grp, complete, np),
     first_names_components =
       .derive_first_names_components(nodot, grp, complete, np),
+    compound_names = .compound_names(nodot, grp, complete, np),
     first_initials =
       .derive_first_initials(first, grp, explicit, expl, np),
     first_initials_explicit =

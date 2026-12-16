@@ -70,9 +70,9 @@
 #'
 #' @examples
 #' authors <- data.frame(
-#'   author_name = c("John Frank Smith", "Frank Smith", "J. F. Smith"),
-#'   date = c(2020, 2021, 2022),
-#'   local_id = c("A17", NA, "A17")
+#'   author_name = c("John Frank Brian", "Frank Brian", "J. F. Brian", "J. F. K. O'Brian"),
+#'   date = c(2020, 2021, 2022, NA),
+#'   local_id = c("A17", NA, "A17", NA)
 #' )
 #' resolve_homonyms(
 #'   authors, year_col = "date",
