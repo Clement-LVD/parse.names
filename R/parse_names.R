@@ -23,11 +23,10 @@
 )
 
 # Normalize a name component for comparison (NA stays NA).
-.normalize_name <- function(x) {
-  z <- tolower(iconv(x, from = "", to = "ASCII//TRANSLIT"))
-  z <- gsub("([[:alpha:]])'\\s+", "\\1", z)  # join apostrophe prefixes
-  trimws(gsub("[^[:alnum:]]+", " ", z))      # punctuation and hyphens -> space
-}
+#.normalize_name <- function(x) {
+#  z <- tolower(iconv(x, from = "", to = "ASCII//TRANSLIT"))
+#  z <- gsub("([[:alpha:]])'\\s+", "\\1", z)  # join apostrophe prefixes
+#  trimws(gsub("[^[:alnum:]]+", " ", z))      # punctuation and hyphens -> space}
 
 # All output columns for distinct, non-empty cleaned names.
 .parse_unique <- function(p, surname_first, particles) {
