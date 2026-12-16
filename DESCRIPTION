@@ -1,6 +1,6 @@
 Package: parse.names
 Title: Parsing Bibliographic Author Names
-Version: 0.0.9000
+Version: 0.0.9
 Authors@R: 
     person("Clément", "Laverdet", , "clementlvd@gmail.com", role = c("aut", "cre"))
 Description: Tools for parsing bibliographic personal names into given names, surname particles, surname cores, initials, and suffixes. Provides normalized representations of name components to support comparison and matching of author records across bibliographic databases. Handles comma-separated and unseparated name formats, common surname particles, apostrophe prefixes, compound given names, and explicit initials.
