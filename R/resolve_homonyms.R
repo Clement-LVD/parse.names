@@ -114,11 +114,14 @@ resolve_homonyms <- function(
   if (progress) cat("Parsing and deduplicating name forms...\n")
   ux <- unique(names_x)
   row_name <- match(names_x, ux)
-  clean <- clean_names(ux)
+
+  parsed <- parse_names(ux)
+  clean <- parsed$original
   clean[!nzchar(clean)] <- NA_character_
   x$clean_name <- clean[row_name]
 
-  forms <- .prepare_forms_resolve(parse_names(ux))
+  forms <- .prepare_forms_resolve(parsed)
+  
   row_form <- forms$id[row_name]
   x$author_name_order_candidate <- .order_candidates_resolve(forms)[row_form]
   frequency <- tabulate(row_form, length(forms$key))
@@ -131,12 +134,14 @@ resolve_homonyms <- function(
 
   form_group <- rep(NA_integer_, length(surname))
   n_groups <- 0L
-  for (b in seq_len(n_blocks)) {
-    ids <- blocks[[b]]
-    local <- if (length(ids) == 1L) 1L else .cluster_block_resolve(
-      lapply(forms[names(forms) != "id"], `[`, ids),
-      frequency[ids], assign_ambiguous_to_largest
-    )
+  cluster_forms <- forms[names(forms) != "id"]
+
+for (b in seq_len(n_blocks)) {
+  ids <- blocks[[b]]
+  local <- if (length(ids) == 1L) 1L else .cluster_block_resolve(
+    lapply(cluster_forms, `[`, ids),
+    frequency[ids], assign_ambiguous_to_largest)
+  
     form_group[ids] <- n_groups + local
     n_groups <- n_groups + max(0L, local, attr(local, "n_clusters"), na.rm = TRUE)
 
@@ -144,7 +149,7 @@ resolve_homonyms <- function(
       cat("\rResolving surname blocks: ", (100L * b) %/% n_blocks, "%", sep = "")
       utils::flush.console()
     }
-  }
+}
   if (progress) cat("\n")
 
   # Unresolved occurrences become singleton groups.

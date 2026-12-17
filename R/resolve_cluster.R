@@ -85,11 +85,16 @@
     ok
   }
 
-  if (static) {
-    pairwise <- matrix(vapply(seq_len(k), fits, logical(k), js = seq_len(k)), k)
-    diag(pairwise) <- TRUE
+# if (static) {pairwise <- matrix(vapply(seq_len(k), fits, logical(k), js = seq_len(k)), k)
+#    diag(pairwise) <- TRUE}
+if (static) {
+  pairwise <- matrix(FALSE, k, k)
+  for (i in seq_len(k)) {
+    pairwise[i, i] <- TRUE
+    pairwise[i, -i] <- fits(i, seq_len(k)[-i])
   }
-
+}
+  
   # Groups (labels in `g`, 0 = none) in which every member fits form `i`.
   hits <- function(i, g) {
     n <- max(g)
