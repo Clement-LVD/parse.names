@@ -27,6 +27,17 @@ You can install the development version from GitHub:
 pak::pak("Clement-LVD/parse.names")
 ```
 
+## Overview
+
+parse.names provide several functions, from the lowest level to the
+highest level:
+
+- `clean_names()`
+
+- `parse_names()` - internally standardizes names using `clean_names()`
+
+- `resolve_homonyms()` - internally parse names using `parse_names()`
+
 ## Cleaning author names
 
 `clean_names()` provides an optional preprocessing step before parsing.

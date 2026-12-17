@@ -19,6 +19,7 @@
 #'   value within one of these columns are merged in a second pass.
 #'   Values are compared exactly. If `NULL` or empty, no second pass
 #'   is performed.
+#' @param resolve_reversed_names Twisted form systematic replacement if TRUE (e.g., "John Wang" will be merged with "Wang John"). Default is FALSE.
 #' @param progress Print short progress messages.
 #'
 #' @return The input data frame with five additional columns:
@@ -81,6 +82,7 @@ resolve_homonyms <- function(
   assign_ambiguous_to_largest = TRUE,
   one_letter_particle_prefix = TRUE,
   proof_of_identity_cols = NULL,
+  resolve_reversed_names = FALSE,
   progress = FALSE
 ) {
   if (!is.data.frame(x) || anyDuplicated(names(x))) {
@@ -91,7 +93,8 @@ resolve_homonyms <- function(
   if (!is.null(proof_of_identity_cols)) {
     .check_cols(x, proof_of_identity_cols, "proof_of_identity_cols")
   }
-  flags <- list(assign_ambiguous_to_largest, one_letter_particle_prefix, progress)
+  flags <- list(assign_ambiguous_to_largest, one_letter_particle_prefix,
+                 resolve_reversed_names, progress)
   if (!all(vapply(flags, function(f) isTRUE(f) || isFALSE(f), logical(1)))) {
     stop("Logical arguments must be TRUE or FALSE.", call. = FALSE)
   }
@@ -116,15 +119,23 @@ resolve_homonyms <- function(
   row_name <- match(names_x, ux)
 
   parsed <- parse_names(ux)
-  clean <- parsed$original
-  clean[!nzchar(clean)] <- NA_character_
-  x$clean_name <- clean[row_name]
+  original_name <- parsed$original
+  original_name[!nzchar(original_name)] <- NA_character_
 
   if (progress) cat("Preprocess name forms...\n")
   forms <- .prepare_forms_resolve(parsed)
   
+  candidate <- .order_candidates_resolve(forms)[forms$id[row_name]]
+  #attribute a number BEFORE to -optionally- eject candidates
+  # eject some twisted form : john smith vs. smith john
+
+if (resolve_reversed_names) {
+  forms <- .resolve_reversed_names(forms, one_letter_particle_prefix)
+}
+
   row_form <- forms$id[row_name]
-  x$author_name_order_candidate <- .order_candidates_resolve(forms)[row_form]
+  # x$author_name_order_candidate <- .order_candidates_resolve(forms)[row_form]
+  x$author_name_order_candidate <- candidate[row_name]
   frequency <- tabulate(row_form, length(forms$key))
 
   surname <- .surname_keys_resolve(forms, one_letter_particle_prefix)
@@ -165,11 +176,12 @@ resolve_homonyms <- function(
   # Optional second pass on identity evidence (updates `author_id` only).
   x <- merge_group_by_ids(x, "author_id", proof_of_identity_cols)
 
-  # Representative: most recent valid clean name of each name group.
-  rows <- if (is.null(year_col)) seq_along(group) else
-    order(-.date_value_resolve(x[[year_col]]), method = "radix")
-  rows <- rows[!is.na(x$clean_name[rows])]
-  x$author_name_resolved <- x$clean_name[rows][match(group, group[rows])]
+  # Representative: most recent valid original name of each name group.
+name_x <- original_name[row_name]
+rows <- if (is.null(year_col)) seq_along(group) else
+  order(-.date_value_resolve(x[[year_col]]), method = "radix")
+rows <- rows[!is.na(name_x[rows])]
+x$author_name_resolved <- name_x[rows][match(group, group[rows])]
 
   if (progress) {
     cat("Name resolution complete: ", max(group), " groups.\n", sep = "")
