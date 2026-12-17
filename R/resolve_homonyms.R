@@ -129,21 +129,12 @@ resolve_homonyms <- function(
 
   surname <- .surname_keys_resolve(forms, one_letter_particle_prefix)
   
-  ord <- order(surname, na.last = NA, method = "radix")
+  blocks <- .surname_blocks_resolve(surname)
+  ord <- blocks$ord
+  starts <- blocks$starts
+  ends <- blocks$ends
+  n_blocks <- length(ends)
 
-if (length(ord)) {
-  ends <- c(
-    which(surname[ord[-1L]] != surname[ord[-length(ord)]]),
-    length(ord)
-  )
-
-  starts <- c(1L, head(ends, -1L) + 1L)
-} else {
-  starts <- ends <- integer()
-}
-
-n_blocks <- length(ends)
-  
  step <- max(1L, n_blocks %/% 100L)
 
   form_group <- rep(NA_integer_, length(surname))
@@ -156,7 +147,6 @@ for (b in seq_len(n_blocks)) {
     lapply(cluster_forms, `[`, ids),
     frequency[ids], assign_ambiguous_to_largest)
   
-    form_group[ids] <- n_groups + local
     n_local <- if (length(ids) == 1L) 1L else attr(local, "n_clusters")
 
     form_group[ids] <- n_groups + local
@@ -189,48 +179,6 @@ for (b in seq_len(n_blocks)) {
     cat("Name resolution complete: ", max(group), " groups.\n", sep = "")
   }
   x
-}
-
-
-# Flag simple "John Wang" / "Wang John" inversions; they are never merged.
-.order_candidates_resolve <- function(f) {
-  ok <- f$single & lengths(f$full) == 1L & lengths(f$derived) == 1L &
-    !lengths(f$explicit) & !lengths(f$particles) & is.na(f$suffix) &
-    !is.na(f$last_core) & !grepl("[[:space:]]", f$last_core)
-
-  ids <- which(ok)
-  out <- logical(length(ok))
-
-  if (length(ids) < 2L) return(out)
-
-  first <- vapply(f$full[ids], `[`, "", 1L)
-  key <- paste(first, f$last_core[ids], sep = "\034")
-  reverse <- paste(f$last_core[ids], first, sep = "\034")
-
-  out[ids] <- reverse %in% key &
-    (reverse != key | key %in% key[duplicated(key)])
-
-  out
-}
-
-
-# Surname blocking key; "O'Hara" also absorbs "Ohara" when unambiguous.
-.surname_keys_resolve <- function(f, use_prefix) {
-  keys <- f$last_core
-  ids <- which(grepl("^[[:alpha:]]'$", f$particle) & !is.na(keys))
-  if (!use_prefix || !length(ids)) return(keys)
-
-  alias <- paste0(tolower(substr(f$particle[ids], 1L, 1L)), keys[ids])
-  pairs <- unique(cbind(alias, target = keys[ids]))
-  ambiguous <- pairs[duplicated(pairs[, 1L]), 1L]
-  pairs <- pairs[!pairs[, 1L] %in% ambiguous, , drop = FALSE]
-
-  # Follow alias chains; each step shortens the key, so this terminates.
-  repeat {
-    pos <- match(keys, pairs[, 1L], incomparables = NA)
-    if (all(is.na(pos))) return(keys)
-    keys[!is.na(pos)] <- pairs[pos[!is.na(pos)], 2L]
-  }
 }
 
 
