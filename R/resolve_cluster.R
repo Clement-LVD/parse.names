@@ -1,0 +1,150 @@
+# One row per form, one column per token, values = number of occurrences.
+.count_matrix_resolve <- function(x, vocabulary) {
+  n <- length(x)
+  cell <- rep(seq_len(n), lengths(x)) +
+    (match(unlist(x), vocabulary) - 1L) * n
+  matrix(tabulate(cell, n * length(vocabulary)), n)
+}
+
+
+# Multiset inclusion (either direction) of `a` against every row of `y`:
+# 1 = compatible, -1 = incompatible, 0 = no evidence.
+.nested_resolve <- function(a, y, size = rowSums(y)) {
+  common <- numeric(nrow(y))
+  for (j in which(a > 0L)) common <- common + pmin.int(y[, j], a[j])
+  n <- sum(a)
+  (n > 0L & size > 0L) * (2L * (common == pmin.int(size, n)) - 1L)
+}
+
+
+# Cluster one surname block. `f` is ordered by decreasing informativeness.
+# Returns a cluster number per form (NA = ambiguous and left unassigned).
+.cluster_block_resolve <- function(f, frequency, assign_ambiguous) {
+  k <- length(f$key)
+  info <- f$informative
+
+  names_voc <- unique(unlist(c(f$full, f$reduced)))
+  init_voc <- unique(unlist(c(f$derived, f$explicit)))
+  full <- .count_matrix_resolve(f$full, names_voc)
+  reduced <- .count_matrix_resolve(f$reduced, names_voc)
+  derived <- .count_matrix_resolve(f$derived, init_voc)
+  explicit <- .count_matrix_resolve(f$explicit, init_voc)
+  particles <- .count_matrix_resolve(f$particles, init_voc)
+  n_full <- lengths(f$full)
+  n_derived <- lengths(f$derived)
+
+  # Do particles or compounds explain any explicit initial of this block?
+  # If not (the usual case), compatibility does not depend on the context.
+  static <- !any(unlist(f$explicit) %in% unlist(c(f$particles, f$tail)))
+
+  # Explicit initials of `ids`, minus those explained by the context `ids`.
+  adjust <- function(ids) {
+    y <- explicit[ids, , drop = FALSE]
+    if (static) return(y)
+    own <- particles[ids, , drop = FALSE]
+    y <- pmax(y - (rep(colSums(own), each = length(ids)) - own), 0)
+    head <- match(unlist(f$head[ids]), init_voc)
+    tail <- match(unlist(f$tail[ids]), init_voc)
+    for (p in which(!is.na(head + tail))) {
+      y[, tail[p]] <- pmax(y[, tail[p]] - (y[, head[p]] > 0), 0)
+    }
+    y
+  }
+
+  # Compare form `i` with the informative forms `js` (all passes at once).
+  compare <- function(i, js) {
+    ids <- c(i, js)
+    y <- adjust(ids)
+    size <- rowSums(y)
+    all_full <- full[ids, , drop = FALSE]
+
+    complete <- .nested_resolve(full[i, ], all_full, n_full[ids])
+    one_sided <- if (f$compound[i]) {
+      !f$compound[ids] &
+        .nested_resolve(reduced[i, ], all_full, n_full[ids]) > 0L
+    } else {
+      f$compound[ids] &
+        .nested_resolve(full[i, ], reduced[ids, , drop = FALSE]) > 0L
+    }
+    complete[one_sided] <- 1L
+
+    status <- cbind(
+      complete,
+      .nested_resolve(derived[i, ], y, size),
+      .nested_resolve(y[1L, ], derived[ids, , drop = FALSE], n_derived[ids]),
+      .nested_resolve(y[1L, ], y, size)
+    )
+    (rowSums(status < 0L) == 0L & rowSums(status > 0L) > 0L)[-1L]
+  }
+
+  # Which forms `js` can live in the same group as `i`?
+  fits <- function(i, js) {
+    ok <- is.na(f$suffix[i]) | is.na(f$suffix[js]) | f$suffix[js] == f$suffix[i]
+    test <- info[js]
+    if (info[i] && any(test)) ok[test] <- ok[test] & compare(i, js[test])
+    ok
+  }
+
+  if (static) {
+    pairwise <- matrix(vapply(seq_len(k), fits, logical(k), js = seq_len(k)), k)
+    diag(pairwise) <- TRUE
+  }
+
+  # Groups (labels in `g`, 0 = none) in which every member fits form `i`.
+  hits <- function(i, g) {
+    n <- max(g)
+    if (static) return(which(tabulate(g[!pairwise[, i]], n) == 0L))
+    which(vapply(seq_len(n), function(cl) {
+      js <- which(g == cl)
+      all(fits(i, js[js != i]))
+    }, logical(1)))
+  }
+
+  # Strict greedy clustering: join the only compatible group, open a new one,
+  # or stay out when several groups are compatible.
+  greedy <- function(todo, g = integer(k)) {
+    for (i in todo) {
+      h <- hits(i, g)
+      if (!length(h)) g[i] <- max(g) + 1L else if (length(h) == 1L) g[i] <- h
+    }
+    g
+  }
+
+  # Remove bridges and rebuild each group until the partition is stable.
+  g <- greedy(which(info))
+  repeat {
+    placed <- which(g > 0L)
+    kept <- placed[vapply(placed, function(i) length(hits(i, g)) < 2L, TRUE)]
+    new <- integer(k)
+    for (members in split(kept, g[kept])) {
+      sub <- greedy(members)
+      members <- members[sub[members] > 0L]
+      new[members] <- sub[members] + max(new)
+    }
+    if (length(kept) == length(placed) && identical(new, g)) break
+    g <- new
+  }
+
+  # Surname-only forms come last: only suffixes can tell them apart.
+  rest <- which(!info)
+  g <- greedy(rest[order(f$suffix[rest], f$key[rest], method = "radix")], g)
+
+  # Reproducible numbering, following the form keys.
+  labels <- setdiff(unique(g[order(f$key, method = "radix")]), 0L)
+  g <- match(g, labels, nomatch = 0L)
+
+  candidates <- lapply(seq_len(k), hits, g = g)
+  out <- rep(NA_integer_, k)
+  unique_hit <- lengths(candidates) == 1L
+  out[unique_hit] <- unlist(candidates[unique_hit])
+
+  if (assign_ambiguous) {
+    size <- tabulate(rep(out[unique_hit], frequency[unique_hit]), length(labels))
+    for (i in which(lengths(candidates) > 1L)) {
+      h <- candidates[[i]]
+      best <- h[size[h] == max(size[h])]
+      if (length(best) == 1L) out[i] <- best
+    }
+  }
+  structure(out, n_clusters = length(labels))
+}

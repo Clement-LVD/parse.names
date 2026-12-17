@@ -28,11 +28,11 @@
 #' .expand_initials(c("JP", "J-F", "X"))
 #' }
 .expand_initials <- function(x) {
-  gsub(
+  toupper(gsub(
     "(.)(?=.)", "\\1 ",
     gsub("[^[:alpha:]]", "", x),
     perl = TRUE
-  )
+  ))
 }
 
 

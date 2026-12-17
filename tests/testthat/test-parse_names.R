@@ -395,3 +395,45 @@ test_that("empty input returns correctly typed list columns", {
   expect_s3_class(out$first_names_components, "AsIs")
   expect_length(out$first_names_components, 0L)
 })
+
+# initials
+test_that("explicit initials are case-insensitive", {
+  x <- parse_names(c(
+    "Smith, J-F",
+    "Smith, j-f",
+    "Smith, J-f",
+    "Smith, j.-f.",
+    "Smith, JP",
+    "Smith, jp"
+  ))
+
+  expect_equal(
+    x$first_initials_explicit,
+    rep("J F", 4L) |> c("J P", "J P")
+  )
+
+  expect_equal(
+    x$first_initials_explicit_norm,
+    c(rep("j f", 4L), rep("j p", 2L))
+  )
+})
+
+# initialsorder
+test_that("surname-first detection accepts lowercase initials", {
+  x <- parse_names(c(
+    "Smith J-F",
+    "Smith j-f",
+    "Smith J. F.",
+    "Smith j. f."
+  ))
+
+  expect_equal(
+    x$parse_scenario,
+    rep("surname_first_initials", 4L)
+  )
+
+  expect_equal(
+    x$last,
+    rep("Smith", 4L)
+  )
+})

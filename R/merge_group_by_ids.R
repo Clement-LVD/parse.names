@@ -51,191 +51,64 @@ merge_group_by_ids <- function(
   author_id_col,
   proof_of_identity_cols = NULL
 ) {
-
-  # Validate input.
   if (!is.data.frame(x) || anyDuplicated(names(x))) {
-    stop("`x` must be a data frame with unique column names.",
-         call. = FALSE)
+    stop("`x` must be a data frame with unique column names.", call. = FALSE)
   }
-
-  if (!is.character(author_id_col) || length(author_id_col) != 1L ||
-      is.na(author_id_col) || !nzchar(author_id_col) ||
-      !author_id_col %in% names(x)) {
-    stop("`author_id_col` must identify one column in `x`.",
-         call. = FALSE)
-  }
-
-  if (!is.null(proof_of_identity_cols) &&
-      !is.character(proof_of_identity_cols)) {
+  .check_cols(x, author_id_col, "author_id_col", one = TRUE)
+  if (!is.null(proof_of_identity_cols) && !is.character(proof_of_identity_cols)) {
     stop("`proof_of_identity_cols` must be NULL or a character vector.",
          call. = FALSE)
   }
-
-  # No second pass.
-  if (is.null(proof_of_identity_cols) ||
-      !length(proof_of_identity_cols)) {
-    return(x)
-  }
-
-  if (anyNA(proof_of_identity_cols) ||
-      any(!nzchar(proof_of_identity_cols)) ||
-      anyDuplicated(proof_of_identity_cols) ||
-      any(!proof_of_identity_cols %in% names(x))) {
-    stop("`proof_of_identity_cols` must contain unique column names ",
-         "present in `x`.", call. = FALSE)
-  }
-
+  if (!length(proof_of_identity_cols)) return(x)
+  .check_cols(x, proof_of_identity_cols, "proof_of_identity_cols")
   if (author_id_col %in% proof_of_identity_cols) {
-    stop("`author_id_col` cannot be used as identity evidence.",
-         call. = FALSE)
+    stop("`author_id_col` cannot be used as identity evidence.", call. = FALSE)
   }
 
-  # Existing author groups must have valid IDs.
+  atomic <- function(v) is.atomic(v) && is.null(dim(v))
   ids <- x[[author_id_col]]
-
-  if (!is.atomic(ids) || !is.null(dim(ids))) {
-    stop("The author ID column must be an atomic vector.",
-         call. = FALSE)
+  if (!atomic(ids)) {
+    stop("The author ID column must be an atomic vector.", call. = FALSE)
   }
-
-  id_check <- if (is.factor(ids)) as.character(ids) else ids
-
-  if (anyNA(ids) ||
-      (is.character(id_check) &&
-       any(!nzchar(trimws(id_check))))) {
+  if (anyNA(ids) || ((is.character(ids) || is.factor(ids)) &&
+                     any(!nzchar(trimws(as.character(ids)))))) {
     stop("The author ID column must not contain missing or empty IDs.",
          call. = FALSE)
   }
 
-  if (!length(ids)) {
-    return(x)
-  }
-
-  # Map each occurrence to its existing author group.
-  first_rows <- which(!duplicated(ids))
-  row_node <- match(ids, ids[first_rows])
-  n_nodes <- length(first_rows)
-
-  if (n_nodes < 2L) {
-    return(x)
-  }
-
-  # Union-Find structure.
-  parent <- seq_len(n_nodes)
-  size <- rep.int(1L, n_nodes)
-
-  find_root <- function(i) {
-    root <- i
-
-    while (parent[root] != root) {
-      root <- parent[root]
+  # Rows sharing a key belong together: the current ID, or any evidence value.
+  evidence <- lapply(proof_of_identity_cols, function(col) {
+    v <- x[[col]]
+    if (!atomic(v)) {
+      stop("Identity columns must contain atomic vectors: `", col, "`.",
+           call. = FALSE)
     }
+    if (is.factor(v)) v <- as.character(v)
+    if (is.character(v)) v[!nzchar(trimws(v))] <- NA
+    v
+  })
+  keys <- c(list(ids), evidence)
 
-    # Path compression.
+  # Union-find on rows; the root of a component is its smallest row number.
+  parent <- seq_along(ids)
+  root <- function(i) {
     while (parent[i] != i) {
-      next_i <- parent[i]
-      parent[i] <<- root
-      i <- next_i
+      parent[i] <<- parent[parent[i]]  # path halving
+      i <- parent[i]
     }
-
-    root
+    i
   }
-
-  union_root <- function(a, b) {
-    ra <- find_root(a)
-    rb <- find_root(b)
-
-    if (ra == rb) {
-      return(invisible(NULL))
-    }
-
-    # Union by size.
-    if (size[ra] < size[rb]) {
-      tmp <- ra
-      ra <- rb
-      rb <- tmp
-    }
-
-    parent[rb] <<- ra
-    size[ra] <<- size[ra] + size[rb]
-
-    invisible(NULL)
-  }
-
-  # Process each evidence column independently.
-  for (col in proof_of_identity_cols) {
-
-    values <- x[[col]]
-
-    if (!is.atomic(values) || !is.null(dim(values))) {
-      stop("Identity columns must contain atomic vectors: `",
-           col, "`.", call. = FALSE)
-    }
-
-    if (is.factor(values)) {
-      values <- as.character(values)
-    }
-
-    # Missing and empty values provide no evidence.
-    valid <- !is.na(values)
-
-    if (is.character(values)) {
-      valid <- valid & nzchar(trimws(values))
-    }
-
-    rows <- which(valid)
-
-    if (length(rows) < 2L) {
-      next
-    }
-
-    # Map identical values to their first occurrence.
-    key <- match(values[rows], values[rows])
-    node <- row_node[rows]
-
-    # Sort by evidence value, then author group.
-    ord <- order(key, node, method = "radix")
-    key <- key[ord]
-    node <- node[ord]
-
-    # Remove repeated (evidence value, author group) pairs.
-    keep <- c(
-      TRUE,
-      key[-1L] != key[-length(key)] |
-        node[-1L] != node[-length(node)]
-    )
-
-    key <- key[keep]
-    node <- node[keep]
-
-    # Identify groups of authors sharing the same evidence value.
-    starts <- which(c(TRUE, key[-1L] != key[-length(key)]))
-    ends <- c(starts[-1L] - 1L, length(key))
-
-    # Connect all author groups within each evidence group.
-    for (g in seq_along(starts)) {
-
-      lo <- starts[g]
-      hi <- ends[g]
-
-      if (hi > lo) {
-        ref <- node[lo]
-
-        for (j in seq.int(lo + 1L, hi)) {
-          union_root(ref, node[j])
-        }
-      }
+  for (key in keys) {
+    first <- match(key, key)
+    for (i in which(!is.na(key) & first != seq_along(key))) {
+      a <- root(i)
+      b <- root(first[i])
+      if (a != b) parent[max(a, b)] <- min(a, b)
     }
   }
+  label <- vapply(seq_along(ids), root, integer(1))
 
-  # Find final connected components.
-  roots <- vapply(seq_len(n_nodes), find_root, integer(1))
-  canonical <- match(roots, roots)
-
-  # Keep the ID of the first existing group in each merged component.
-  x[[author_id_col]] <- ids[
-    first_rows[canonical[row_node]]
-  ]
-
+  # Each component keeps the ID of its first row.
+  x[[author_id_col]] <- ids[label]
   x
 }

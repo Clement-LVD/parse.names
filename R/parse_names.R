@@ -22,68 +22,6 @@
   particle_norm = "particle"
 )
 
-# Normalize a name component for comparison (NA stays NA).
-#.normalize_name <- function(x) {
-#  z <- tolower(iconv(x, from = "", to = "ASCII//TRANSLIT"))
-#  z <- gsub("([[:alpha:]])'\\s+", "\\1", z)  # join apostrophe prefixes
-#  trimws(gsub("[^[:alnum:]]+", " ", z))      # punctuation and hyphens -> space}
-
-# All output columns for distinct, non-empty cleaned names.
-.parse_unique <- function(p, surname_first, particles) {
-  np <- length(p)
-
-  if (!np) {
-    list_cols <- c(
-  "first_names_norm",
-  "first_names_components",
-  "compound_names",
-  "compound_names_norm",
-  "first_initials_explicit_tokens"
-)
-
-    out <- vector("list", length(.out_cols))
-    names(out) <- .out_cols
-
-    for (nm in .out_cols) {
-      out[[nm]] <- if (nm %in% list_cols) list() else character()
-    }
-
-    return(out)
-  }
-
-  parsed <- .parse_persons(p, surname_first, particles)
-
-  res <- c(
-    parsed[c("first", "last", "particle", "suffix", "parse_scenario")],
-    .derive(parsed$given_tokens, parsed$given_groups,  parsed$given_initials, np)
-  )
-
-  res$particle_initials <- .initials_of(gsub(
-    "'", "", res$particle, fixed = TRUE
-  ))
-
-  res[names(.norm_map)] <- lapply(res[.norm_map], .normalize_name)
-
-  res$compound_names_norm <- lapply(res$compound_names, function(x) lapply(x, .normalize_name) 
-)
-
-  # Complete normalized surname: particle + core when both are present.
-  pn <- res$particle_norm
-  ln <- res$last_core_norm
-  has_p <- !is.na(pn) & nzchar(pn)
-  has_l <- !is.na(ln) & nzchar(ln)
-
-  res$last_norm <- ifelse(
-    has_p,
-    ifelse(has_l, paste(pn, ln), pn),
-    ln
-  )
-
-  res[.out_cols]
-}
-
-
-
 #' Parse bibliographic personal names
 #'
 #' Parses bibliographic author names into given names, surname
@@ -334,26 +272,34 @@ parse_names <- function(x, surname_first = "auto", particles = .particles) {
   cu <- clean_names(ux)
   p <- unique(cu[!is.na(cu) & nzchar(cu)])
   idx <- match(cu, p)[match(x, ux)]
+  # With nothing to parse, a dummy name yields correctly typed columns.
+  if (!length(p)) p <- "x"
 
-  res <- .parse_unique(p, surname_first, particles)
-  records <- lapply(res, `[`, idx)
+  parsed <- .parse_persons(p, surname_first, particles)
+  res <- c(
+    parsed[c("first", "last", "particle", "suffix", "parse_scenario")],
+    .derive(parsed$given_tokens, parsed$given_groups, parsed$given_initials,
+            length(p))
+  )
+  res$particle_initials <- .initials_of(gsub("'", "", res$particle, fixed = TRUE))
+  res[names(.norm_map)] <- lapply(res[.norm_map], .normalize_name)
+  res$compound_names_norm <- lapply(res$compound_names, lapply, .normalize_name)
 
-# Preserve list-columns for complete given names and other cols, when restoring the original input order.
-  list_cols <- c(
-    "first_names_norm",
-    "first_names_components",
-    "first_initials_explicit_tokens", "compound_names", "compound_names_norm")
+  # Complete normalized surname: particle + core when both are present.
+  pn <- res$particle_norm
+  ln <- res$last_core_norm
+  res$last_norm <- ifelse(is.na(pn) | !nzchar(pn), ln,
+    ifelse(is.na(ln) | !nzchar(ln), pn, paste(pn, ln)))
 
-  for (nm in list_cols) {
-    empty <- if (nm %in% c( "first_names_components",
-  "compound_names",   "compound_names_norm" )) list() else character()
-
-    records[[nm]] <- I(lapply(idx, function(i) {
-      if (is.na(i)) empty else res[[nm]][[i]]
-    }))
+  # Restore the input order; NA rows get empty vectors in list-columns.
+  records <- lapply(res[.out_cols], `[`, idx)
+  for (nm in .out_cols[vapply(records, is.list, logical(1))]) {
+    vec <- nm %in% c("first_names_norm", "first_initials_explicit_tokens")
+    records[[nm]][is.na(idx)] <- list(if (vec) character() else list())
+    records[[nm]] <- I(records[[nm]])
   }
 
   out <- data.frame(original = x, records, stringsAsFactors = FALSE)
   names(out$original) <- names(x)
-  out 
+  out
 }

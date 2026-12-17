@@ -61,3 +61,12 @@
   }
   out
 }
+
+# Stop unless `cols` holds unique names of existing columns of `x`.
+.check_cols <- function(x, cols, arg, one = FALSE) {
+  if (!is.character(cols) || anyDuplicated(cols) ||
+      (one && length(cols) != 1L) || !all(cols %in% setdiff(names(x), c("", NA)))) {
+    stop("`", arg, "` must ", if (one) "identify one column" else
+      "contain unique column names present", " in `x`.", call. = FALSE)
+  }
+}
