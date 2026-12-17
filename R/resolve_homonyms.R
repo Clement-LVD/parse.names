@@ -135,7 +135,7 @@ if (resolve_reversed_names) {
 
   row_form <- forms$id[row_name]
   # x$author_name_order_candidate <- .order_candidates_resolve(forms)[row_form]
-  x$author_name_order_candidate <- candidate[row_name]
+  x$author_name_order_candidate <- candidate
   frequency <- tabulate(row_form, length(forms$key))
 
   surname <- .surname_keys_resolve(forms, one_letter_particle_prefix)

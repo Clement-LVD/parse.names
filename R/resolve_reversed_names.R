@@ -32,7 +32,7 @@
     particle_ok
 
   ids <- which(eligible & !has_particle)
-  if (length(ids) < 2L) return(forms)
+  if (!length(ids)) return(forms)
 
   # A comparison key is the normalized (given name, surname core) pair.
   key <- paste(first, last, sep = "\034")
