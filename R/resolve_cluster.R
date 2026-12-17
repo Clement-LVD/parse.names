@@ -10,10 +10,20 @@
 # Multiset inclusion (either direction) of `a` against every row of `y`:
 # 1 = compatible, -1 = incompatible, 0 = no evidence.
 .nested_resolve <- function(a, y, size = rowSums(y)) {
-  common <- numeric(nrow(y))
-  for (j in which(a > 0L)) common <- common + pmin.int(y[, j], a[j])
   n <- sum(a)
-  (n > 0L & size > 0L) * (2L * (common == pmin.int(size, n)) - 1L)
+
+  if (!n) return(rep(0L, nrow(y)))
+
+  cols <- which(a > 0L)
+  if (!length(cols)) return(rep(0L, nrow(y)))
+
+  common <- integer(nrow(y))
+
+  for (j in cols) {
+    common <- common + pmin.int(y[, j], a[j])
+  }
+
+  (size > 0L) * (2L * (common == pmin.int(size, n)) - 1L)
 }
 
 
@@ -52,13 +62,18 @@
   }
 
   # Compare form `i` with the informative forms `js` (all passes at once).
+    # Compare form `i` with informative forms `js`, stopping
+  # each comparison as soon as an incompatibility is found.
   compare <- function(i, js) {
     ids <- c(i, js)
     y <- adjust(ids)
     size <- rowSums(y)
+
     all_full <- full[ids, , drop = FALSE]
 
+    # Test 1: complete names
     complete <- .nested_resolve(full[i, ], all_full, n_full[ids])
+
     one_sided <- if (f$compound[i]) {
       !f$compound[ids] &
         .nested_resolve(reduced[i, ], all_full, n_full[ids]) > 0L
@@ -66,24 +81,72 @@
       f$compound[ids] &
         .nested_resolve(full[i, ], reduced[ids, , drop = FALSE]) > 0L
     }
+
     complete[one_sided] <- 1L
 
-    status <- cbind(
-      complete,
-      .nested_resolve(derived[i, ], y, size),
-      .nested_resolve(y[1L, ], derived[ids, , drop = FALSE], n_derived[ids]),
-      .nested_resolve(y[1L, ], y, size)
+    ok <- complete[-1L] >= 0L
+    evidence <- complete[-1L] > 0L
+
+    if (!any(ok)) return(rep(FALSE, length(js)))
+
+    # Test 2: derived initials against explicit initials
+    idx <- which(ok)
+    status <- .nested_resolve(
+      derived[i, ],
+      y[idx + 1L, , drop = FALSE],
+      size[idx + 1L]
     )
-    (rowSums(status < 0L) == 0L & rowSums(status > 0L) > 0L)[-1L]
+
+    ok[idx[status < 0L]] <- FALSE
+    evidence[idx] <- evidence[idx] | status > 0L
+
+    if (!any(ok)) return(ok)
+
+    # Test 3: explicit initials against derived initials
+    idx <- which(ok)
+    rows <- idx + 1L
+
+    status <- .nested_resolve(
+      y[1L, ],
+      derived[ids[rows], , drop = FALSE],
+      n_derived[ids[rows]]
+    )
+
+    ok[idx[status < 0L]] <- FALSE
+    evidence[idx] <- evidence[idx] | status > 0L
+
+    if (!any(ok)) return(ok)
+
+    # Test 4: explicit initials against explicit initials
+    idx <- which(ok)
+    rows <- idx + 1L
+
+    status <- .nested_resolve(
+      y[1L, ],
+      y[rows, , drop = FALSE],
+      size[rows]
+    )
+
+    ok[idx[status < 0L]] <- FALSE
+    evidence[idx] <- evidence[idx] | status > 0L
+
+    ok & evidence
   }
 
   # Which forms `js` can live in the same group as `i`?
   fits <- function(i, js) {
-    ok <- is.na(f$suffix[i]) | is.na(f$suffix[js]) | f$suffix[js] == f$suffix[i]
-    test <- info[js]
-    if (info[i] && any(test)) ok[test] <- ok[test] & compare(i, js[test])
-    ok
+  ok <- is.na(f$suffix[i]) |
+    is.na(f$suffix[js]) |
+    f$suffix[js] == f$suffix[i]
+
+  test <- which(ok & info[js])
+
+  if (info[i] && length(test)) {
+    ok[test] <- compare(i, js[test])
   }
+
+  ok
+}
 
 # if (static) {pairwise <- matrix(vapply(seq_len(k), fits, logical(k), js = seq_len(k)), k)
 #    diag(pairwise) <- TRUE}
