@@ -129,34 +129,30 @@ resolve_homonyms <- function(
 
   surname <- .surname_keys_resolve(forms, one_letter_particle_prefix)
   
+  # Cluster whole surname blocks, in batches of about 20,000 forms to bound
+  # memory use.
   blocks <- .surname_blocks_resolve(surname)
-  ord <- blocks$ord
-  starts <- blocks$starts
-  ends <- blocks$ends
-  n_blocks <- length(ends)
-
- step <- max(1L, n_blocks %/% 100L)
+  sizes <- blocks$ends - blocks$starts + 1L
+  batch <- cumsum(sizes) %/% 20000L
+  batches <- split(seq_along(sizes), batch)
+  cluster_forms <- forms[names(forms) != "id"]
 
   form_group <- rep(NA_integer_, length(surname))
   n_groups <- 0L
-  cluster_forms <- forms[names(forms) != "id"]
-
-for (b in seq_len(n_blocks)) {
-  ids <- ord[starts[b]:ends[b]]
-  local <- if (length(ids) == 1L) 1L else .cluster_block_resolve(
-    lapply(cluster_forms, `[`, ids),
-    frequency[ids], assign_ambiguous_to_largest)
-  
-    n_local <- if (length(ids) == 1L) 1L else attr(local, "n_clusters")
-
+  for (b in seq_along(batches)) {
+    these <- batches[[b]]
+    ids <- blocks$ord[blocks$starts[these[1L]]:blocks$ends[these[length(these)]]]
+    local <- .cluster_forms_resolve(
+      lapply(cluster_forms, `[`, ids), rep(seq_along(these), sizes[these]),
+      frequency[ids], assign_ambiguous_to_largest)
     form_group[ids] <- n_groups + local
-    n_groups <- n_groups + n_local
+    n_groups <- n_groups + attr(local, "n_groups")
 
-    if (progress && (b %% step == 0L || b == n_blocks)) {
-      cat("\rResolving surname blocks: ", (100L * b) %/% n_blocks, "%", sep = "")
-      utils::flush.console()
+    if (progress) {
+      cat("\rResolving surname blocks: ", (100L * b) %/% length(batches), "%",
+          sep = "")
     }
-}
+  }
   if (progress) cat("\n")
 
   # Unresolved occurrences become singleton groups.
