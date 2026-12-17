@@ -447,8 +447,6 @@ Consequently, “Wang John” will be parsed as `first = "Wang"` and
 XXX TODO : ajouter l’identification des candidats a ce dernier type de
 permutation : nom et prenoms inverses et that’s all.
 
-# Resolving algorithm
-
 XXX AJOUT COLONNE RECENTE A FORMALISER : prenoms composes et prenoms
 composes_norm XXX Pour comparer “Jean françois” et “Jean-françois” et
 “Jean” proprement. Afin de gérer naturellement l’inclusion
@@ -457,9 +455,11 @@ composes_norm XXX Pour comparer “Jean françois” et “Jean-françois” et
 comparer avec “J. M. Smith”, “J. Smith” (donc on veux retirer le “F” !)
 ou encore “J. F. Smith” et “J. M. Smith” (ne seraient pas captés sinon
 si on ne retire pas le F pour l’occasion du coté des initiales
-considérées !)
+considérées !) xxx
 
-### Grouping algorithm
+## Grouping homonyms algorithm
+
+### Overview
 
 The algorithm aims to group homonyms together, even if this results in
 incorrect groupings (e.g., to simplify tables listing authors and reduce
@@ -489,28 +489,28 @@ resolved <- resolve_homonyms(
 )
 
 resolved
-#>           author_name year         clean_name author_name_order_candidate
-#> 1          John Smith 2018         John Smith                       FALSE
-#> 2           Smith, J. 2020          Smith, J.                       FALSE
-#> 3            J. Smith 2022           J. Smith                       FALSE
-#> 4        John O'Smith 2021       John O'Smith                       FALSE
-#> 5      John Smith Jr. 2023     John Smith Jr.                       FALSE
-#> 6  John-Patrick Smith 2022 John-Patrick Smith                       FALSE
-#> 7           J-P Smith   NA          J-P Smith                       FALSE
-#> 8          J-P. Smith   NA         J-P. Smith                       FALSE
-#> 9        J. P. OSmith   NA       J. P. OSmith                       FALSE
-#> 10         Jane Smith   NA         Jane Smith                       FALSE
-#>    author_name_group author_id author_name_resolved
-#> 1                  1         1       John Smith Jr.
-#> 2                  1         1       John Smith Jr.
-#> 3                  1         1       John Smith Jr.
-#> 4                  1         1       John Smith Jr.
-#> 5                  1         1       John Smith Jr.
-#> 6                  1         1       John Smith Jr.
-#> 7                  1         1       John Smith Jr.
-#> 8                  1         1       John Smith Jr.
-#> 9                  1         1       John Smith Jr.
-#> 10                 2         2           Jane Smith
+#>           author_name year author_name_order_candidate author_name_group
+#> 1          John Smith 2018                       FALSE                 1
+#> 2           Smith, J. 2020                       FALSE                 1
+#> 3            J. Smith 2022                       FALSE                 1
+#> 4        John O'Smith 2021                       FALSE                 1
+#> 5      John Smith Jr. 2023                       FALSE                 1
+#> 6  John-Patrick Smith 2022                       FALSE                 1
+#> 7           J-P Smith   NA                       FALSE                 1
+#> 8          J-P. Smith   NA                       FALSE                 1
+#> 9        J. P. OSmith   NA                       FALSE                 1
+#> 10         Jane Smith   NA                       FALSE                 2
+#>    author_id author_name_resolved
+#> 1          1       John Smith Jr.
+#> 2          1       John Smith Jr.
+#> 3          1       John Smith Jr.
+#> 4          1       John Smith Jr.
+#> 5          1       John Smith Jr.
+#> 6          1       John Smith Jr.
+#> 7          1       John Smith Jr.
+#> 8          1       John Smith Jr.
+#> 9          1       John Smith Jr.
+#> 10         2           Jane Smith
 ```
 
 The `resolve_homonyms()` function adds four columns:
@@ -528,7 +528,79 @@ The `resolve_homonyms()` function adds four columns:
 - author_name_resolved: representative name selected for each group,
   preferring the most recent occurrence.
 
-## Details
+### Parameters
+
+#### Controlling the resolver’s aggressiveness
+
+Three parameters control how conservatively author names are matched:
+
+- `assign_ambiguous_to_largest = TRUE`: assigns ambiguous names to the
+  largest compatible author group. Set to `FALSE` to avoid assigning
+  ambiguous forms when the match is not sufficiently clear.
+
+- `one_letter_particle_prefix = TRUE`: allows one-letter surname
+  particles (e.g. `O'` in `O'Smith`) to be ignored when comparing
+  reversed name forms. Set to `FALSE` to disable this matching rule.
+
+- `resolve_reversed_names = TRUE`: enables an additional comparison for
+  unambiguous two-token names with reversed given-name and surname order
+  (e.g. `John Wang` and `Wang John`). Set to `FALSE` to flag these cases
+  as potential order inversions without merging them.
+
+``` r
+x <- data.frame(
+  author_name = c(
+    "John Smith", "J. Smith",
+    "John O'Smith", "Smith John"
+  )
+)
+
+# Conservative matching
+out <- resolve_homonyms(
+  x,
+  assign_ambiguous_to_largest = FALSE,
+  one_letter_particle_prefix = FALSE,
+  resolve_reversed_names = FALSE
+)
+
+# More permissive matching (default settings)
+out <- resolve_homonyms(x)
+```
+
+#### Additional identity-based resolution
+
+The resolver can also use external author identifiers through
+`proof_of_identity_cols`, which defaults to:
+
+``` r
+c("author_openalex_id", "author_orcid")
+```
+
+After name-based clustering, a second pass uses these identifiers as
+evidence of author identity to merge groups that share a matching
+identifier. This provides a lightweight additional resolution step,
+particularly useful when an author’s name appears in substantially
+different forms.
+
+``` r
+
+x <- data.frame(
+  author_name = c("John Smith", "J. Smith"),
+  author_orcid = c(
+    "0000-0002-1825-0097",
+    "0000-0002-1825-0097"
+  )
+)
+
+out <- resolve_homonyms(x)
+
+out[, c("author_name", "author_name_group", "author_id")]
+#>   author_name author_name_group author_id
+#> 1  John Smith                 1         1
+#> 2    J. Smith                 1         1
+```
+
+#### Details
 
 Several steps are used by the grouping algorithm.
 

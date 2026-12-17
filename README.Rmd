@@ -242,13 +242,14 @@ Consequently, "Wang John" will be parsed as `first = "Wang"` and `last = "John"`
 
 XXX TODO : ajouter l'identification des candidats a ce dernier type de permutation : nom et prenoms inverses et that's all.
 
-# Resolving algorithm
 
 XXX AJOUT COLONNE RECENTE A FORMALISER : prenoms composes et prenoms composes_norm XXX 
 Pour comparer "Jean françois" et "Jean-françois" et "Jean" proprement. Afin de gérer naturellement l'inclusion
-"Jean-François Marc Smith" qui s'écrit "Jean-François Marc Smith"  et "Jean François Marc Smith", et "Jean-François Smith"... et plus tard on va comparer avec "J. M. Smith", "J. Smith" (donc on veux retirer le "F" !) ou encore "J. F. Smith" et "J. M. Smith" (ne seraient pas captés sinon si on ne retire pas le F pour l'occasion du coté des initiales considérées !)
+"Jean-François Marc Smith" qui s'écrit "Jean-François Marc Smith"  et "Jean François Marc Smith", et "Jean-François Smith"... et plus tard on va comparer avec "J. M. Smith", "J. Smith" (donc on veux retirer le "F" !) ou encore "J. F. Smith" et "J. M. Smith" (ne seraient pas captés sinon si on ne retire pas le F pour l'occasion du coté des initiales considérées !) xxx
 
-### Grouping algorithm
+## Grouping homonyms algorithm
+
+### Overview
 
 The algorithm aims to group homonyms together, even if this results in incorrect groupings (e.g., to simplify tables listing authors and reduce the number of operations grouped by author). Settings are available to make the grouping less aggressive.
 
@@ -290,7 +291,66 @@ The `resolve_homonyms()` function adds four columns:
 
 - author_name_resolved: representative name selected for each group, preferring the most recent occurrence.
 
-## Details
+### Parameters
+
+#### Controlling the resolver's aggressiveness
+
+Three parameters control how conservatively author names are matched:
+
+- `assign_ambiguous_to_largest = TRUE`: assigns ambiguous names to the largest compatible author group. Set to `FALSE` to avoid assigning ambiguous forms when the match is not sufficiently clear.
+
+- `one_letter_particle_prefix = TRUE`: allows one-letter surname particles (e.g. `O'` in `O'Smith`) to be ignored when comparing reversed name forms. Set to `FALSE` to disable this matching rule.
+
+- `resolve_reversed_names = TRUE`: enables an additional comparison for unambiguous two-token names with reversed given-name and surname order (e.g. `John Wang` and `Wang John`). Set to `FALSE` to flag these cases as potential order inversions without merging them.
+
+```{r}
+x <- data.frame(
+  author_name = c(
+    "John Smith", "J. Smith",
+    "John O'Smith", "Smith John"
+  )
+)
+
+# Conservative matching
+out <- resolve_homonyms(
+  x,
+  assign_ambiguous_to_largest = FALSE,
+  one_letter_particle_prefix = FALSE,
+  resolve_reversed_names = FALSE
+)
+
+# More permissive matching (default settings)
+out <- resolve_homonyms(x)
+
+```
+
+#### Additional identity-based resolution
+
+The resolver can also use external author identifiers through `proof_of_identity_cols`, which defaults to:
+
+```r
+c("author_openalex_id", "author_orcid")
+```
+
+After name-based clustering, a second pass uses these identifiers as evidence of author identity to merge groups that share a matching identifier. This provides a lightweight additional resolution step, particularly useful when an author's name appears in substantially different forms.
+
+```{r}
+
+x <- data.frame(
+  author_name = c("John Smith", "J. Smith"),
+  author_orcid = c(
+    "0000-0002-1825-0097",
+    "0000-0002-1825-0097"
+  )
+)
+
+out <- resolve_homonyms(x)
+
+out[, c("author_name", "author_name_group", "author_id")]
+
+```
+
+#### Details
 Several steps are used by the grouping algorithm.
 
 | Step | Operation | Logic |
