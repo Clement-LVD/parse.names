@@ -120,6 +120,7 @@ resolve_homonyms <- function(
   clean[!nzchar(clean)] <- NA_character_
   x$clean_name <- clean[row_name]
 
+  if (progress) cat("Preprocess name forms...\n")
   forms <- .prepare_forms_resolve(parsed)
   
   row_form <- forms$id[row_name]
@@ -127,23 +128,39 @@ resolve_homonyms <- function(
   frequency <- tabulate(row_form, length(forms$key))
 
   surname <- .surname_keys_resolve(forms, one_letter_particle_prefix)
-  blocks <- split(seq_along(surname),
-    factor(surname, levels = sort(unique(surname), method = "radix")))
-  n_blocks <- length(blocks)
-  step <- max(1L, n_blocks %/% 100L)
+  
+  ord <- order(surname, na.last = NA, method = "radix")
+
+if (length(ord)) {
+  ends <- c(
+    which(surname[ord[-1L]] != surname[ord[-length(ord)]]),
+    length(ord)
+  )
+
+  starts <- c(1L, head(ends, -1L) + 1L)
+} else {
+  starts <- ends <- integer()
+}
+
+n_blocks <- length(ends)
+  
+ step <- max(1L, n_blocks %/% 100L)
 
   form_group <- rep(NA_integer_, length(surname))
   n_groups <- 0L
   cluster_forms <- forms[names(forms) != "id"]
 
 for (b in seq_len(n_blocks)) {
-  ids <- blocks[[b]]
+  ids <- ord[starts[b]:ends[b]]
   local <- if (length(ids) == 1L) 1L else .cluster_block_resolve(
     lapply(cluster_forms, `[`, ids),
     frequency[ids], assign_ambiguous_to_largest)
   
     form_group[ids] <- n_groups + local
-    n_groups <- n_groups + max(0L, local, attr(local, "n_clusters"), na.rm = TRUE)
+    n_local <- if (length(ids) == 1L) 1L else attr(local, "n_clusters")
+
+    form_group[ids] <- n_groups + local
+    n_groups <- n_groups + n_local
 
     if (progress && (b %% step == 0L || b == n_blocks)) {
       cat("\rResolving surname blocks: ", (100L * b) %/% n_blocks, "%", sep = "")
@@ -180,12 +197,20 @@ for (b in seq_len(n_blocks)) {
   ok <- f$single & lengths(f$full) == 1L & lengths(f$derived) == 1L &
     !lengths(f$explicit) & !lengths(f$particles) & is.na(f$suffix) &
     !is.na(f$last_core) & !grepl("[[:space:]]", f$last_core)
-  first <- vapply(f$full, `[`, "", 1L)
-  key <- paste(first, f$last_core, sep = "\034")
-  reverse <- paste(f$last_core, first, sep = "\034")
-  known <- key[ok]
-  ok & reverse %in% known &
-    (reverse != key | key %in% known[duplicated(known)])
+
+  ids <- which(ok)
+  out <- logical(length(ok))
+
+  if (length(ids) < 2L) return(out)
+
+  first <- vapply(f$full[ids], `[`, "", 1L)
+  key <- paste(first, f$last_core[ids], sep = "\034")
+  reverse <- paste(f$last_core[ids], first, sep = "\034")
+
+  out[ids] <- reverse %in% key &
+    (reverse != key | key %in% key[duplicated(key)])
+
+  out
 }
 
 
