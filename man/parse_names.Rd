@@ -9,7 +9,7 @@ parse_names(x, surname_first = "auto", particles = .particles)
 \arguments{
 \item{x}{A character vector of bibliographic personal names.
 Missing and empty values are retained in the output but are
-not parsed. Input order and names are preserved.}
+not parsed.}
 
 \item{surname_first}{How to interpret names without commas.
 One of:
@@ -30,71 +30,6 @@ particles. The default is the package's internal
 Custom values replace the default vector.}
 }
 \value{
-A data frame with one row per input name. It contains the
-original input, parsed name components, initials and normalized
-representations.
-
-\strong{Original and parsed components}
-\itemize{
-\item \code{original}: Original input string, unchanged.
-\item \code{first}: Parsed given-name string, including explicit initials
-when present.
-\item \code{last}: Surname core, excluding any separately identified
-particle.
-\item \code{particle}: Recognized surname particle or apostrophe prefix,
-when present.
-\item \code{suffix}: Recognized name suffix, standardized to forms such
-as \code{Jr}, \code{Sr}, \code{II}, \code{III} or \code{IV}.
-}
-
-\strong{Given names and initials}
-\itemize{
-\item \code{first_name}: First complete given name found. Missing when
-no complete given name is available.
-\item \code{first_initials}: Given-name initials, with one initial per
-token. Explicit initials are preserved; complete given names
-contribute their first letter.
-\item \code{first_initials_explicit}: Initials explicitly present in
-the input.
-\item \code{first_initials_derived}: Initials derived from complete
-given-name tokens, with one initial per token.
-\item \code{complete_initials}: All given-name initials, expanding
-complete hyphenated or multi-component given names into
-their individual initials. Explicit initials are preserved.
-}
-
-\strong{Particle initials}
-\itemize{
-\item \code{particle_initials}: Initials derived from the recognized
-surname particles.
-}
-
-\strong{Normalized fields}
-
-These fields provide normalized representations intended
-for comparison and matching. They are not replacements for
-the original or parsed name components.
-\itemize{
-\item \code{first_norm}: Normalized given-name string.
-\item \code{initials_norm}: Normalized form of \code{first_initials}.
-\item \code{complete_initials_norm}: Normalized form of
-\code{complete_initials}.
-\item \code{first_initials_explicit_norm}: Normalized form of
-\code{first_initials_explicit}.
-\item \code{first_initials_derived_norm}: Normalized form of
-\code{first_initials_derived}.
-\item \code{particle_initials_norm}: Normalized form of
-\code{particle_initials}.
-\item \code{last_norm}: Normalized complete surname, including the
-particle when present.
-\item \code{last_core_norm}: Normalized surname core, excluding
-recognized particles and apostrophe prefixes.
-\item \code{particle_norm}: Normalized surname particle.
-}
-
-Missing and empty input values produce rows whose parsed
-fields are \code{NA}.
-
 A data frame with one row per input name, containing:
 \itemize{
 \item \code{original}: original input string.

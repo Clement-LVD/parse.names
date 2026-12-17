@@ -11,10 +11,9 @@
 
 # Tokens made of explicit initials ("J", "J.", "JP", "J.-P.").
 .looks_like_initials <- function(x) {
-  regexx1 <- "^[[:upper:]]\\.?$|^[[:upper:]]{2}$"
-  regexx2 <- "|^[[:upper:]](?:[.-][[:upper:]]){1,2}\\.?$"
-  full_regexx <- paste0(regexx1, regexx2)
-  grepl(full_regexx, x, perl = TRUE)
+  regexx1 <- "^[[:alpha:]]\\.?$|^[[:alpha:]]{2}$"
+  regexx2 <- "|^[[:alpha:]](?:[.-][[:alpha:]]){1,2}\\.?$"
+  grepl(paste0(regexx1, regexx2), x, perl = TRUE)
 }
 
 # mini helper

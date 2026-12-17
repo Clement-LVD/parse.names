@@ -23,11 +23,11 @@
     out
   }
 
-  first <- substring(nodot, 1L, 1L)
+  first <- toupper(substring(nodot, 1L, 1L))
   # "JP" -> "J P" for explicit initials; other tokens give their first letter.
   initials <- first
-  initials[ini] <- gsub("(.)(?=.)", "\\1 ",
-    gsub("[^[:alpha:]]", "", nodot[ini]), perl = TRUE)
+  initials[ini] <- toupper(gsub("(.)(?=.)", "\\1 ",
+  gsub("[^[:alpha:]]", "", nodot[ini]), perl = TRUE))
   # Same, but complete hyphenated names give one initial per part.
   complete <- initials
   complete[full] <- .initials_of(nodot[full])
