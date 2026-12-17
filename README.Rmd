@@ -135,6 +135,35 @@ str(parsed_variants)
 ```
 
 These records do not contain the same information, but their normalized initials can help identify them as potential variants of the same name (e.g., `last_core_norm` & `complete_initials_norm` are similar).
+
+## Parsing operations
+
+`parse_names()` converts bibliographic name strings into structured components and normalized comparison fields. It internally calls `clean_names()` and processes distinct input strings only once.
+
+| Step | Operation | Description |
+|---|---|---|
+| 1 | Tokenization | Split names into comma-separated fields and whitespace-delimited tokens, while handling apostrophe prefixes. |
+| 2 | Suffix detection | Recognize and remove suffixes such as `Jr`, `Sr`, `II`, `III` and `IV`, including supported ordinal aliases. |
+| 3 | Name-order detection | Interpret comma-separated names as surname-first. For names without commas, use `surname_first` (`"auto"`, `"always"` or `"never"`). |
+| 4 | Given-name identification | Identify given-name tokens using the selected order and structural boundaries, including trailing initials and surname particles. |
+| 5 | Surname-particle extraction | Extract recognized leading surname particles separately from the surname core. |
+| 6 | Component assembly | Reconstruct the given-name field, surname core, particle and suffix for each input name. |
+| 7 | Initial derivation | Distinguish explicit initials from initials derived from complete given names. Expand hyphenated given names into their individual components in `complete_initials`. |
+| 8 | Normalization | Generate normalized comparison fields by transliterating accents, converting to lowercase and standardizing punctuation, separators and whitespace. |
+
+**Parsing scenarios**
+
+The `parse_scenario` column records the strategy selected for each name:
+
+| Scenario | Description |
+|---|---|
+| `comma` | Comma-separated surname-first format. |
+| `given_first` | Given-first interpretation when no surname-first signal is detected. |
+| `surname_first_initials` | Surname-first order detected from trailing initials. |
+| `surname_first_particle` | Surname-first order detected from a leading recognized particle. |
+| `surname_first_forced` | Surname-first interpretation imposed by `surname_first = "always"`. |
+
+In automatic mode, trailing initials take precedence over a leading-particle signal. When neither is present, the parser assumes given-first order.
  
 **Complete examples.**
 
@@ -351,6 +380,37 @@ out[, c("author_name", "author_name_group", "author_id")]
 ```
 
 #### Details
+
+`resolve_homonyms()` compares parsed name forms and groups records that are compatible with the same author identity. Parsing is performed internally by `parse_names()`; the operations below describe the resolution stage only.
+
+### Resolving operations
+
+| Step | Operation | Description |
+|---|---|---|
+| 1 | Form deduplication | Deduplicate identical parsed comparison forms while retaining their occurrence frequencies. |
+| 2 | Inversion detection | Flag potential two-token given-name/surname inversions in `author_name_order_candidate`. Optionally add comparison-only reversed forms when `resolve_reversed_names = TRUE`. |
+| 3 | Surname blocking | Restrict comparisons to forms sharing a normalized surname core. Optionally accommodate single-letter apostrophe prefixes (e.g. `O'Hara` and `Ohara`) when the alias is unambiguous. |
+| 4 | Candidate generation | Identify potentially comparable pairs through shared given-name tokens or initials, avoiding exhaustive pairwise comparisons. |
+| 5 | Complete-name comparison | Compare complete given names as unordered multisets. A compound given name may be reduced to its first component on one side of a comparison. |
+| 6 | Derived-to-explicit initials | Compare initials derived from complete given names against initials explicitly supplied in the source. |
+| 7 | Explicit-initial comparison | Compare explicit initials after accounting for particle initials and applicable compound-name components. |
+| 8 | Suffix compatibility | Reject comparisons between forms with conflicting recognized suffixes. |
+| 9 | Strict clustering | Build groups in which every informative pair must be compatible. Re-evaluate context-dependent comparisons and remove ambiguous bridge forms rather than merging otherwise distinct groups. |
+| 10 | Surname-only matching | Handle forms without given-name evidence separately, using surname and suffix compatibility. |
+| 11 | Ambiguity handling | Assign forms matching exactly one group. Optionally assign ambiguous forms to a uniquely largest compatible group with `assign_ambiguous_to_largest = TRUE`. |
+| 12 | Identity-based second pass | Optionally merge existing groups sharing identical non-missing values in `proof_of_identity_cols`. |
+| 13 | Representative selection | Select the most recent valid original name in each name group, or the first occurrence when no date column is supplied. |
+
+**Key comparison principles**
+
+- Name tokens and initials are compared as unordered multisets, preserving repeated occurrences.
+- Comparisons are cumulative: contradictory evidence rejects a match, and at least one positive comparison is required.
+- Derived initials are never reduced. Particle and compound-component adjustments apply only to explicit initials.
+- Every informative pair in a group must be compatible. Ambiguous forms cannot bridge otherwise distinct groups.
+- `author_name_group` identifies name-based groups; `author_id` contains the final identifiers after optional identity-based merging.
+
+legacy explications 
+
 Several steps are used by the grouping algorithm.
 
 | Step | Operation | Logic |
