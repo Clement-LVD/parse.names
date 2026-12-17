@@ -148,50 +148,148 @@
   ok
 }
 
+  # create optimized groups
+  # Build a list of members for each existing group.
+  make_groups <- function(g) {
+    ids <- which(g > 0L)
+
+    if (!length(ids)) return(list())
+
+    split(
+      ids,
+      factor(g[ids], levels = seq_len(max(g)))
+    )
+  }
+
+  # Union of complete-name tokens for each group.
+  make_group_full <- function(groups) {
+    lapply(groups, function(ids) {
+      unique(unlist(f$full[ids], use.names = FALSE))
+    })
+  }
+
 # if (static) {pairwise <- matrix(vapply(seq_len(k), fits, logical(k), js = seq_len(k)), k)
 #    diag(pairwise) <- TRUE}
-if (static) {
-  pairwise <- matrix(FALSE, k, k)
-  for (i in seq_len(k)) {
-    pairwise[i, i] <- TRUE
-    pairwise[i, -i] <- fits(i, seq_len(k)[-i])
+  # Lazy pairwise cache: only used when comparisons are context-independent.
+  pairwise <- if (static) matrix(NA, k, k) else NULL
+
+  if (static) diag(pairwise) <- TRUE
+
+  fits_cached <- function(i, js) {
+    if (!static) return(fits(i, js))
+    if (!length(js)) return(logical())
+
+    out <- pairwise[i, js]
+    missing <- which(is.na(out))
+
+    if (length(missing)) {
+      ids <- js[missing]
+      value <- fits(i, ids)
+
+      pairwise[i, ids] <<- value
+      pairwise[ids, i] <<- value
+
+      out[missing] <- value
+    }
+
+    out
   }
-}
+  # end catching if missing
   
   # Groups (labels in `g`, 0 = none) in which every member fits form `i`.
-  hits <- function(i, g) {
-    n <- max(g)
-    if (static) return(which(tabulate(g[!pairwise[, i]], n) == 0L))
-    which(vapply(seq_len(n), function(cl) {
-      js <- which(g == cl)
-      all(fits(i, js[js != i]))
-    }, logical(1)))
+  # Groups in which every member is compatible with form `i`.
+  hits <- function(i, groups, group_full) {
+    n <- length(groups)
+
+    if (!n) return(integer())
+
+    candidate <- seq_len(n)
+
+    # Safe prefilter based on complete-name token overlap.
+    if (length(f$full[[i]])) {
+      has_full <- lengths(group_full) > 0L
+      overlap <- logical(n)
+
+      for (cl in which(has_full)) {
+        overlap[cl] <- any(f$full[[i]] %in% group_full[[cl]])
+      }
+
+      candidate <- candidate[!has_full | overlap]
+    }
+
+    out <- integer(length(candidate))
+    nh <- 0L
+
+    for (cl in candidate) {
+      js <- groups[[cl]]
+      js <- js[js != i]
+
+      if (all(fits_cached(i, js))) {
+        nh <- nh + 1L
+        out[nh] <- cl
+      }
+    }
+
+    out[seq_len(nh)]
   }
 
   # Strict greedy clustering: join the only compatible group, open a new one,
   # or stay out when several groups are compatible.
-  greedy <- function(todo, g = integer(k)) {
-    for (i in todo) {
-      h <- hits(i, g)
-      if (!length(h)) g[i] <- max(g) + 1L else if (length(h) == 1L) g[i] <- h
+ greedy <- function(todo, g = integer(k)) {
+  groups <- make_groups(g)
+  group_full <- make_group_full(groups)
+  n <- length(groups)
+
+  for (i in todo) {
+    h <- hits(i, groups, group_full)
+
+    if (!length(h)) {
+      n <- n + 1L
+      g[i] <- n
+      groups[[n]] <- i
+      group_full[[n]] <- unique(f$full[[i]])
+
+    } else if (length(h) == 1L) {
+      cl <- h
+      g[i] <- cl
+      groups[[cl]] <- c(groups[[cl]], i)
+      group_full[[cl]] <- unique(c(group_full[[cl]], f$full[[i]]))
     }
-    g
   }
+
+  g
+}
 
   # Remove bridges and rebuild each group until the partition is stable.
   g <- greedy(which(info))
-  repeat {
-    placed <- which(g > 0L)
-    kept <- placed[vapply(placed, function(i) length(hits(i, g)) < 2L, TRUE)]
-    new <- integer(k)
-    for (members in split(kept, g[kept])) {
-      sub <- greedy(members)
-      members <- members[sub[members] > 0L]
-      new[members] <- sub[members] + max(new)
+
+repeat {
+  placed <- which(g > 0L)
+
+  groups <- make_groups(g)
+  group_full <- make_group_full(groups)
+
+  kept <- placed[vapply(placed, function(i) {
+    length(hits(i, groups, group_full)) < 2L
+  }, logical(1))]
+
+  new <- integer(k)
+  offset <- 0L
+
+  for (members in split(kept, g[kept])) {
+    sub <- greedy(members)
+    members <- members[sub[members] > 0L]
+
+    if (length(members)) {
+      new[members] <- sub[members] + offset
+      offset <- max(new)
     }
-    if (length(kept) == length(placed) && identical(new, g)) break
-    g <- new
   }
+
+  if (length(kept) == length(placed) && identical(new, g)) break
+
+  g <- new
+}
 
   # Surname-only forms come last: only suffixes can tell them apart.
   rest <- which(!info)
@@ -201,7 +299,11 @@ if (static) {
   labels <- setdiff(unique(g[order(f$key, method = "radix")]), 0L)
   g <- match(g, labels, nomatch = 0L)
 
-  candidates <- lapply(seq_len(k), hits, g = g)
+  groups <- make_groups(g)
+group_full <- make_group_full(groups)
+
+candidates <- lapply(seq_len(k), function(i) { hits(i, groups, group_full)})
+
   out <- rep(NA_integer_, k)
   unique_hit <- lengths(candidates) == 1L
   out[unique_hit] <- unlist(candidates[unique_hit])
