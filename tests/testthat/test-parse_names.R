@@ -280,6 +280,22 @@ test_that("all complete given names are extracted", {
     "Smith, Jean-Pierre-René-Paul"
   ))
 
+  # debug
+
+  cat("\n--- DEBUG first_names_norm ---\n")
+  dput(out$first_names_norm[[5L]])
+
+  cat("\n--- DEBUG first_names_components ---\n")
+  dput(out$first_names_components[[5L]])
+
+  cat("\n--- DEBUG iconv ---\n")
+  dput(iconv(
+    "Jean-Pierre-René-Paul",
+    from = "",
+    to = "ASCII//TRANSLIT"
+  ))
+
+
   expect_identical(
     unname(unclass(out$first_names_norm)),
     list(
