@@ -119,23 +119,25 @@ resolve_homonyms <- function(
   row_name <- match(names_x, ux)
 
   parsed <- parse_names(ux)
+
   original_name <- parsed$original
   original_name[!nzchar(original_name)] <- NA_character_
 
   if (progress) cat("Preprocess name forms...\n")
+  
   forms <- .prepare_forms_resolve(parsed)
   
-  candidate <- .order_candidates_resolve(forms)[forms$id[row_name]]
   #attribute a number BEFORE to -optionally- eject candidates
   # eject some twisted form : john smith vs. smith john
+# logical parameter : resolve or not the twisted names 
+  reversed <- .resolve_reversed_names(forms, one_letter_particle_prefix,
+              resolve_reversed_names)
 
-if (resolve_reversed_names) {
-  forms <- .resolve_reversed_names(forms, one_letter_particle_prefix)
-}
+  forms <- reversed$forms
+  x$author_name_order_candidate <- reversed$candidate
 
   row_form <- forms$id[row_name]
   # x$author_name_order_candidate <- .order_candidates_resolve(forms)[row_form]
-  x$author_name_order_candidate <- candidate
   frequency <- tabulate(row_form, length(forms$key))
 
   surname <- .surname_keys_resolve(forms, one_letter_particle_prefix)

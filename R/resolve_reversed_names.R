@@ -3,7 +3,7 @@
 #
 # The original forms are preserved. Inverted forms are appended and the
 # original-to-form mapping is updated before unused forms are discarded.
-.resolve_reversed_names <- function(forms, one_letter_particle_prefix = TRUE) {
+.resolve_reversed_names <- function(forms, one_letter_particle_prefix = TRUE, resolve = FALSE) {
   n <- length(forms$last_core)
   if (n < 2L) return(forms)
 
@@ -107,5 +107,8 @@
     forms[[nm]] <- forms[[nm]][used]
   }
 
-  forms
+  list(
+  forms = forms,
+  candidate = candidate
+)
 }
