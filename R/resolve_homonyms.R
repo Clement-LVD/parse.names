@@ -126,15 +126,16 @@ resolve_homonyms <- function(
   if (progress) cat("Preprocess name forms...\n")
   
   forms <- .prepare_forms_resolve(parsed)
-  
+  row_form <- forms$id[row_name]
   #attribute a number BEFORE to -optionally- eject candidates
   # eject some twisted form : john smith vs. smith john
 # logical parameter : resolve or not the twisted names 
   reversed <- .resolve_reversed_names(forms, one_letter_particle_prefix,
               resolve_reversed_names)
+  
+  x$author_name_order_candidate <- reversed$candidate[row_form]
 
   forms <- reversed$forms
-  x$author_name_order_candidate <- reversed$candidate
 
   row_form <- forms$id[row_name]
   # x$author_name_order_candidate <- .order_candidates_resolve(forms)[row_form]

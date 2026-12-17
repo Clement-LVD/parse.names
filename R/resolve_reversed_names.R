@@ -5,7 +5,9 @@
 # original-to-form mapping is updated before unused forms are discarded.
 .resolve_reversed_names <- function(forms, one_letter_particle_prefix = TRUE, resolve = FALSE) {
   n <- length(forms$last_core)
-  if (n < 2L) return(forms)
+  candidate <- logical(n)
+
+  if (n < 2L) {return(list(forms = forms, candidate = candidate))}
 
   blank <- function(x) is.na(x) | !nzchar(x)
 
@@ -32,19 +34,23 @@
     particle_ok
 
   ids <- which(eligible & !has_particle)
-  if (!length(ids)) return(forms)
+  if (!length(ids)) {return(list(forms = forms, candidate = candidate))}
 
   # A comparison key is the normalized (given name, surname core) pair.
   key <- paste(first, last, sep = "\034")
   reverse <- paste(last, first, sep = "\034")
- 
+
+  candidate[which(eligible)] <- reverse[which(eligible)] %in% 
+                                  key[which(eligible)]
+  
+  if (!resolve) {return(list(forms = forms, candidate = candidate))}
   # Only particle-free forms are twisted. A one-letter-particle form may
   # serve as the counterpart when that option is enabled.
   counterpart <- which(eligible)
   has_reverse <- reverse[ids] %in% key[counterpart]
   
   ids <- ids[has_reverse] 
-  if (!length(ids)) return(forms)
+  if (!length(ids)) return(list(forms = forms, candidate = candidate))
 
   # If both orientations have a particle-free form, twist only one side.
   # Otherwise, twist the particle-free side to match the particle-bearing one.
@@ -52,7 +58,7 @@
   reverse_has_free <- reverse[ids] %in% particle_free_keys
   twist <- ids[!reverse_has_free | key[ids] > reverse[ids]]
 
-  if (!length(twist)) return(forms)
+  if (!length(twist)) return(list(forms = forms, candidate = candidate))
 
   # Build comparison-only forms with the given name and surname exchanged.
   # These forms have no particle, suffix, compound name or explicit initials.

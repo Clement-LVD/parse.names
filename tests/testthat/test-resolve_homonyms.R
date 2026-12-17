@@ -138,7 +138,7 @@ test_that("simple two-token name-order inversions are flagged, not merged", {
   )
 
   out <- resolve_homonyms(
-    x, year_col = NULL )
+    x, year_col = NULL ,resolve_reversed_names = F)
 
   expect_true(all(out$author_name_order_candidate))
   expect_false(out$author_name_group[1L] == out$author_name_group[2L])

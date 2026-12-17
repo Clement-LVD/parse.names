@@ -11,6 +11,7 @@ resolve_homonyms(
   assign_ambiguous_to_largest = TRUE,
   one_letter_particle_prefix = TRUE,
   proof_of_identity_cols = NULL,
+  resolve_reversed_names = FALSE,
   progress = FALSE
 )
 }
@@ -35,6 +36,8 @@ containing identity evidence. Groups sharing an identical non-missing
 value within one of these columns are merged in a second pass.
 Values are compared exactly. If \code{NULL} or empty, no second pass
 is performed.}
+
+\item{resolve_reversed_names}{Twisted form systematic replacement if TRUE (e.g., "John Wang" will be merged with "Wang John"). Default is FALSE.}
 
 \item{progress}{Print short progress messages.}
 }
