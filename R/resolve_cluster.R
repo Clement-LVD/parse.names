@@ -171,29 +171,37 @@
 # if (static) {pairwise <- matrix(vapply(seq_len(k), fits, logical(k), js = seq_len(k)), k)
 #    diag(pairwise) <- TRUE}
   # Lazy pairwise cache: only used when comparisons are context-independent.
-  pairwise <- if (static) matrix(NA, k, k) else NULL
-
-  if (static) diag(pairwise) <- TRUE
+  pairwise <- if (static) new.env(hash = TRUE, parent = emptyenv()) else NULL
 
   fits_cached <- function(i, js) {
-    if (!static) return(fits(i, js))
-    if (!length(js)) return(logical())
+  if (!static) return(fits(i, js))
+  if (!length(js)) return(logical())
 
-    out <- pairwise[i, js]
-    missing <- which(is.na(out))
+  keys <- paste(pmin.int(i, js), pmax.int(i, js), sep = ":")
 
-    if (length(missing)) {
-      ids <- js[missing]
-      value <- fits(i, ids)
+  cached <- vapply(keys, exists, logical(1),
+                   envir = pairwise, inherits = FALSE)
 
-      pairwise[i, ids] <<- value
-      pairwise[ids, i] <<- value
+  out <- logical(length(js))
+  out[cached] <- unlist(
+    mget(keys[cached], pairwise, inherits = FALSE),
+    use.names = FALSE
+  )
 
-      out[missing] <- value
+  missing <- which(!cached)
+
+  if (length(missing)) {
+    value <- fits(i, js[missing])
+
+    for (j in seq_along(missing)) {
+      assign(keys[missing[j]], value[j], envir = pairwise)
     }
 
-    out
+    out[missing] <- value
   }
+
+  out
+}
   # end catching if missing
   
   # Groups (labels in `g`, 0 = none) in which every member fits form `i`.
