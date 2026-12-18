@@ -618,7 +618,7 @@ different forms.
 ``` r
 
 x <- data.frame(
-  author_name = c("John Smith", "J. Smith"),
+  author_name = c("John Smith", "Layla-Transgender-Firstname New-Wedding-Name"),
   author_orcid = c(
     "0000-0002-1825-0097",
     "0000-0002-1825-0097"
@@ -628,9 +628,9 @@ x <- data.frame(
 out <- resolve_homonyms(x)
 
 out[, c("author_name", "author_name_group", "author_id")]
-#>   author_name author_name_group author_id
-#> 1  John Smith                 1         1
-#> 2    J. Smith                 1         1
+#>                                    author_name author_name_group author_id
+#> 1                                   John Smith                 2         2
+#> 2 Layla-Transgender-Firstname New-Wedding-Name                 1         1
 ```
 
 #### Details

@@ -366,7 +366,7 @@ After name-based clustering, a second pass uses these identifiers as evidence of
 ```{r}
 
 x <- data.frame(
-  author_name = c("John Smith", "J. Smith"),
+  author_name = c("John Smith", "Layla-Transgender-Firstname New-Wedding-Name"),
   author_orcid = c(
     "0000-0002-1825-0097",
     "0000-0002-1825-0097"
