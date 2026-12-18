@@ -50,7 +50,8 @@
 # - plain names, surname first: the trailing run of initials;
 # - plain names, given name first: everything before the first particle
 #   that is followed by a surname core, else everything but the last token.
-.given_mask <- function(tok, nm, fd, hc, surname_first, particles, np) {
+.given_mask <- function(tok, nm, fd, hc, surname_first, particles, np,
+                     after_apostrophe = .after_apostrophe(tok, nm)) {
   n <- length(tok)
 
  if (n == 0L) {
@@ -72,8 +73,8 @@
   last_ini <- logical(np)
   last_ini[nm[last]] <- ini[last]
 
-  part <- .is_particle( tok, particles,
-    after_apostrophe = .after_apostrophe(tok, nm))
+  part <- .is_particle(tok, particles,
+  after_apostrophe = after_apostrophe)
 
   # Count non-particle tokens from the current position
   # to the end of each name.
@@ -162,11 +163,12 @@
 # Which surname tokens are particles: the leading run of particle tokens,
 # provided at least one surname core token remains. After a comma, a single
 # capital letter in first position also counts as a particle.
-.particle_mask <- function(tok, nm, given, hc, particles, np) {
+.particle_mask <- function(tok, nm, given, hc, particles, np,
+             after_apostrophe = .after_apostrophe(tok, nm)) {
   s <- which(!given)
   g <- nm[s]
   is_p <- .is_particle(tok[s], particles,
-  after_apostrophe = .after_apostrophe(tok, nm)[s]) |
+  after_apostrophe = after_apostrophe[s]) |
   (hc[g] & !duplicated(g) & grepl("^[[:upper:]]$", tok[s]))
   lead <- .lead_run(is_p, g)
   n_s <- tabulate(g, np)[g]
@@ -247,14 +249,17 @@
   keep <- !seq_along(tk$tok) %in% drop
   tok <- tk$tok[keep]
   nm <- tk$nm[keep]
+  after_apostrophe <- .after_apostrophe(tok, nm)
 
-  parsed <- .given_mask(tok, nm, tk$fd[keep], hc, surname_first, particles, np)
+  parsed <- .given_mask(tok, nm, tk$fd[keep], hc, surname_first,
+            particles, np, after_apostrophe)
   # get mask list-results back :
   given <- parsed$given
   given_initials <- parsed$given_initials
   parse_scenario <- parsed$parse_scenario
 
-  part <- .particle_mask(tok, nm, given, hc, particles, np)
+  part <- .particle_mask(tok, nm, given, hc, particles, np,
+            after_apostrophe)
   core <- !given & !part
   nodot <- gsub(".", "", tok[given], fixed = TRUE)
 

@@ -58,25 +58,45 @@
   n <- length(block)
   names_voc <- unique(unlist(c(f$full, f$reduced)))
   voc <- c(unique(unlist(c(f$derived, f$explicit))), "")
+
+  # Token tables, computed once.
+  rows <- function(x, v = voc) .token_rows_resolve(x, block, v)
+
+  full <- rows(f$full, names_voc)
+  reduced <- rows(f$reduced, names_voc)
+  derived_rows <- rows(f$derived)
+  expl <- rows(f$explicit)
+  particle_rows <- rows(f$particles)
+  head_rows <- rows(f$head)
+  tail_rows <- rows(f$tail)
+
+  # Matrices used to judge candidate pairs.
   derived <- .count_matrix_resolve(f$derived, voc)
   explicit <- .count_matrix_resolve(f$explicit, voc)
   particles <- .count_matrix_resolve(f$particles, voc)
   head <- .slot_matrix_resolve(f$head, voc)
   tail <- .slot_matrix_resolve(f$tail, voc)
 
-  # Shared tokens.
-  rows <- function(x, v = voc) .token_rows_resolve(x, block, v)
-  full <- rows(f$full, names_voc)
   keep <- function(r, which) lapply(r, `[`, which[r$form])
   pair_id <- function(j) (pmin.int(j$a, j$b) - 1) * n + pmax.int(j$a, j$b)
   upper <- function(j) pair_id(j)[j$a < j$b]
+
   full_full <- upper(.join_resolve(full, full))
+
   one_sided <- pair_id(.join_resolve(
-    keep(rows(f$reduced, names_voc), f$compound), keep(full, !f$compound)))
-  expl <- rows(f$explicit)
-  cross <- .join_resolve(rows(f$derived), expl)
-  id <- unique(c(full_full, one_sided, pair_id(cross)[cross$a != cross$b],
-                 upper(.join_resolve(expl, expl))))
+    keep(reduced, f$compound),
+    keep(full, !f$compound)
+  ))
+
+  cross <- .join_resolve(derived_rows, expl)
+
+  id <- unique(c(
+    full_full,
+    one_sided,
+    pair_id(cross)[cross$a != cross$b],
+    upper(.join_resolve(expl, expl))
+  ))
+
   lo <- as.integer((id - 1) %/% n + 1)
   hi <- as.integer(id - (lo - 1) * n)
 
@@ -154,10 +174,11 @@
   }
 
   # Forms having an initial that a particle or compound of their block explains.
-  explained <- function(x) .join_resolve(expl, rows(x))$a
-  open <- logical(n)
-  open[c(explained(f$particles),
-         intersect(explained(f$tail), explained(f$head)))] <- TRUE
+  explained <- function(x) .join_resolve(expl, x)$a
+
+open <- logical(n)
+open[c(explained(particle_rows),
+  intersect(explained(tail_rows), explained(head_rows)))] <- TRUE
 
   list(lo = lo, hi = hi, good = judge(seq_along(id)),
        open = open[lo] | open[hi], judge = judge)
