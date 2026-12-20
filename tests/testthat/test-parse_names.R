@@ -17,9 +17,14 @@ test_that("parse_names separates given names and surname components", {
   )
 
   expect_equal(
-    out$last,
-    c("Berg", "Cruz", "Fontaine")
-  )
+  out$last,
+  c("van der Berg", "de la Cruz", "de La Fontaine")
+)
+
+expect_equal(
+  out$last_core,
+  c("Berg", "Cruz", "Fontaine")
+)
 
   # Given names and compound given names are preserved.
   expect_equal(
@@ -45,11 +50,15 @@ test_that("parse_names recognizes apostrophe prefixes", {
     c("O'", NA_character_, "D'", NA_character_)
   )
 
-  expect_equal(
-    out$last,
-    c("Brian", "Brian", "Arcy", "Arcy")
-  )
+ expect_equal(
+  out$last,
+  c("O' Brian", "Brian", "D' Arcy", "Arcy")
+)
 
+expect_equal(
+  out$last_core,
+  c("Brian", "Brian", "Arcy", "Arcy")
+)
   # The surname core normalization ignores recognized prefixes.
   expect_equal(
     out$last_core_norm,
@@ -106,15 +115,14 @@ test_that("parse_names provides distinct surname normalizations", {
 
   # Strict normalization preserves surname particles.
   expect_equal(
-    out$last_norm,
-    c("o connor", "connor", "van der berg", "berg")
-  )
+  out$last_norm,
+  c("oconnor", "connor", "van der berg", "berg")
+)
 
-  # Core normalization ignores recognized particles.
-  expect_equal(
-    out$last_core_norm,
-    c("connor", "connor", "berg", "berg")
-  )
+expect_equal(
+  out$last_core_norm,
+  c("connor", "connor", "berg", "berg")
+)
 })
 
 # autres tests classiques
@@ -264,7 +272,8 @@ test_that("surname_first = never ignores leading surname particles", {
 
   expect_equal(out$first, rep("Jean-François", 2))
   expect_equal(out$particle, rep("O'", 2))
- expect_equal(out$last, c("Hara", "hara"))
+ expect_equal(out$last, c("O' Hara", "O' hara"))
+expect_equal(out$last_core, c("Hara", "hara"))
 expect_equal(out$last_core_norm, rep("hara", 2))
   expect_equal(out$first_initials_derived, rep("J", 2))
   expect_equal(out$complete_initials, rep("J F", 2))

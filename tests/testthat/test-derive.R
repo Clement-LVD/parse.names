@@ -22,7 +22,7 @@ test_that(".derive distinguishes conventional and complete initials", {
   )
 
   expect_identical(
-    out$first_initials,
+    out$initials,
     c("J X", "J F X", "J", "J A")
   )
 

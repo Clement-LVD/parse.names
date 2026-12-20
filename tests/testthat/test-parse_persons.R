@@ -39,19 +39,27 @@ test_that("parse_persons detects leading surname particles", {
   )
 
   expect_equal(
-    out$last,
-    c(
-      "Berg",
-      "Berg",
-      "Cruz",
-      "Vries",
-      "Goia",
-      "Toro",
-      "Rovere",
-      "Martin",
-      "Connor"
-    )
+  out$last,
+  c(
+    "Van der Berg",
+    "Van den Berg",
+    "De la Cruz",
+    "De Vries",
+    "Le Goia",
+    "Del Toro",
+    "Della Rovere",
+    "de Martin",
+    "O' Connor"
   )
+)
+
+expect_equal(
+  out$last_core,
+  c(
+    "Berg", "Berg", "Cruz", "Vries", "Goia",
+    "Toro", "Rovere", "Martin", "Connor"
+  )
+)
 })
 
 # particle detection as an indice of last name :
@@ -77,10 +85,15 @@ test_that("parse_persons detects name order with leading surname particles", {
     rep("Van der", 5)
   )
 
-  expect_equal(
-    out$last,
-    rep("Berg", 5)
-  )
+ expect_equal(
+  out$last,
+  rep("Van der Berg", 5)
+)
+
+expect_equal(
+  out$last_core,
+  rep("Berg", 5)
+)
 })
 
 
@@ -116,6 +129,20 @@ test_that("parse_persons preserves given-first particle parsing", {
       "O'"
     )
   )
+  expect_equal(
+  out$last,
+  c(
+    "Van der Berg",
+    "Van den Berg",
+    "De la Cruz",
+    "De Vries",
+    "Le Goia",
+    "Del Toro",
+    "Della Rovere",
+    "de Martin",
+    "O' Connor"
+  )
+)
 })
 
 test_that("basic author name parsing works", {
@@ -150,13 +177,22 @@ test_that("basic author name parsing works", {
   )
 
   expect_equal(
-    x$last,
-    c(
-      "Smith", "Smith", "Smith", "Smith",
-      "Gaulle", "Berg", "Connor", "Arcy",
-      "Smith", "Cher"
-    )
+  x$last,
+  c(
+    "Smith", "Smith", "Smith", "Smith",
+    "de Gaulle", "van der Berg", "O' Connor",
+    "D' Arcy", "Smith", "Cher"
   )
+)
+
+expect_equal(
+  x$last_core,
+  c(
+    "Smith", "Smith", "Smith", "Smith",
+    "Gaulle", "Berg", "Connor",
+    "Arcy", "Smith", "Cher"
+  )
+) 
 
   expect_equal(
     x$suffix,
@@ -185,9 +221,21 @@ expect_equal(out$first, c(
     NA, "de la", "van der", "t'", "O'"
   ))
 
-  expect_equal(out$last, c(
-    "Smith", "Fontaine", "Berg", "Hart", "Connor"
-  ))
+  expect_equal(
+  out$last,
+  c(
+    "Smith",
+    "de la Fontaine",
+    "van der Berg",
+    "t' Hart",
+    "O' Connor"
+  )
+)
+
+expect_equal(
+  out$last_core,
+  c("Smith", "Fontaine", "Berg", "Hart", "Connor")
+)
 })
 
 
@@ -212,9 +260,20 @@ test_that("parse_persons detects particles in given-first names", {
   ))
 
   expect_equal(out$last, c(
-    "Gaulle", "Fontaine", "Oliveira Pereira",
-    "Oliveira Pereira de Gaulle", "Berg"
-  ))
+  "de Gaulle",
+  "de la Fontaine",
+  "de Oliveira Pereira",
+  "de Oliveira Pereira de Gaulle",
+  "van der Berg"
+))
+
+expect_equal(out$last_core, c(
+  "Gaulle",
+  "Fontaine",
+  "Oliveira Pereira",
+  "Oliveira Pereira de Gaulle",
+  "Berg"
+))
 })
 
 
@@ -234,8 +293,15 @@ test_that("parse_persons handles particle capitalization", {
   ))
 
   expect_equal(out$last, c(
-    "Gaulle", "Gaulle", "Gaulle", "Berg"
-  ))
+  "de Gaulle",
+  "De Gaulle",
+  "DE Gaulle",
+  "VAN der Berg"
+))
+
+expect_equal(out$last_core, c(
+  "Gaulle", "Gaulle", "Gaulle", "Berg"
+))
 })
 
 
@@ -253,8 +319,12 @@ test_that("parse_persons handles surname-first names without commas", {
   ))
 
   expect_equal(out$last, c(
-    "WANG", "Smith", "Berg"
-  ))
+  "WANG", "Smith", "van der Berg"
+))
+
+expect_equal(out$last_core, c(
+  "WANG", "Smith", "Berg"
+))
 })
 
 
@@ -309,6 +379,7 @@ test_that("parse_persons handles empty input", {
   expect_identical(out$given_initials, logical())
   expect_identical(out$first, character())
   expect_identical(out$last, character())
+  expect_identical(out$last_core, character())
   expect_identical(out$particle, character())
   expect_identical(out$suffix, character())
   expect_identical(out$given_tokens, character())

@@ -43,7 +43,7 @@
     first_names_components_norm = by_name(parts_norm, full, list()),
     compound_names = by_name(parts[compound], which(full)[compound], list()),
     compound_names_norm = by_name(parts_norm[compound], which(full)[compound], list()),
-    first_initials = .collapse(initials, grp, np),
+    initials = .collapse(initials, grp, np),
     first_initials_explicit = .collapse(initials[ini], grp[ini], np),
     first_initials_explicit_tokens = by_name(nodot[ini], ini),
     first_initials_derived = .collapse(first[full], grp[full], np),

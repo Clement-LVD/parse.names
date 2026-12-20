@@ -28,7 +28,8 @@ A list containing:
 \describe{
 \item{first}{Parsed given names, including initials when present.}
 \item{particle}{Recognized surname particles.}
-\item{last}{Surname core, excluding particles.}
+\item{last}{Complete surname, including recognized particles.}
+\item{last_core}{Surname core, excluding recognized particles.}
 \item{suffix}{Standardized name suffix, when recognized.}
 \item{parse_scenario}{Selected parsing strategy:
 \code{"comma"}, \code{"given_first"},

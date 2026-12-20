@@ -13,16 +13,14 @@ not parsed.}
 
 \item{surname_first}{How to interpret names without commas.
 One of:
-\itemize{
-\item \code{"auto"}: automatically detects surname-first forms from
-final initials or a leading surname particle. Otherwise,
-uses given-first order.
-\item \code{"always"}: forces surname-first interpretation.
-\item \code{"never"}: forces given-first interpretation.
+\describe{
+\item{"auto"}{Automatically detects surname-first forms
+when the final token consists of initials.}
+\item{"always"}{Treats plain names as surname-first.}
+\item{"never"}{Treats plain names as given-first.}
 }
-
 Names containing commas are always interpreted as
-surname-first, independently of this argument.}
+surname-first.}
 
 \item{particles}{A character vector of recognized surname
 particles. The default is the package's internal
@@ -31,34 +29,82 @@ Custom values replace the default vector.}
 }
 \value{
 A data frame with one row per input name, containing:
+
+\strong{Original input}
 \itemize{
-\item \code{original}: original input string.
-\item \code{first}, \code{last}, \code{particle}, \code{suffix}: parsed name components.
-\code{first} contains the given-name part, \code{last} the surname core,
-and \code{particle} any recognized leading surname particle.
-\item \code{parse_scenario}: parsing strategy used for the name.
-\item \code{first_name}: first given-name token identified as a complete name.
-\item \code{first_initials}: one initial per given-name token.
-\item \code{complete_initials}: initials including all components of
-hyphenated given names.
-\item \code{first_initials_explicit}: initials explicitly present in the input.
-\item \code{first_initials_derived}: initials derived from complete given names.
-\item \code{particle_initials}: initials of the surname particle.
-\item \code{first_norm}, \code{initials_norm}, \code{complete_initials_norm},
-\code{first_initials_explicit_norm}, \code{first_initials_derived_norm}:
-normalized versions of the corresponding given-name fields.
-\item \code{first_names_norm}: normalized complete given-name tokens,
-stored as a list-column.
-\item \code{first_names_components}: original complete given names split
-into their hyphen-separated components, stored as a nested
-list-column. Case and accents are preserved.
-\item \code{last_norm}, \code{last_core_norm}, \code{particle_norm}:
-normalized surname fields. \code{last_norm} combines the particle
-and surname core when both are present.
+\item \code{original}: original input string, preserved unchanged.
 }
 
-Normalized fields are lowercase ASCII representations with
-punctuation and separators standardized.
+\strong{Parsed name components}
+\itemize{
+\item \code{first}: given-name part of the name, including explicit initials
+when present.
+\item \code{last}: complete surname, including any recognized surname particle.
+\item \code{last_core}: surname without its recognized particle.
+\item \code{particle}: recognized surname particle, extracted separately
+from \code{last}.
+\item \code{suffix}: recognized name suffix, such as \code{"Jr"}, \code{"Sr"} or \code{"III"}.
+\item \code{parse_scenario}: parsing strategy used to interpret the name.
+}
+
+\strong{Given-name information}
+\itemize{
+\item \code{first_name}: first complete given name, excluding explicit
+initials. Missing when no complete given name is identified.
+\item \code{first_names_norm}: normalized complete given names, stored
+as a list-column with one element per given name.
+\item \code{first_names_components}: complete given names split into
+hyphen-separated components, stored as a nested list-column.
+\item \code{first_names_components_norm}: normalized versions of these
+hyphen-separated components, with the same nested structure.
+\item \code{compound_names}: complete given names containing hyphens,
+stored as a list-column.
+\item \code{compound_names_norm}: normalized versions of compound given
+names, stored as a list-column.
+}
+
+\strong{Initials}
+\itemize{
+\item \code{initials}: one initial per given-name token. Explicit
+multi-letter initials are split into individual letters.
+\item \code{complete_initials}: one initial per given-name component,
+including all components of hyphenated given names.
+\item \code{first_initials_explicit}: initials explicitly provided in
+the input, flattened into a space-separated character string.
+\item \code{first_initials_explicit_tokens}: original tokens identified
+as explicit initials, stored as a list-column.
+\item \code{first_initials_derived}: initials derived from complete
+given names, with one initial per given-name token.
+\item \code{particle_initials}: initials derived from the recognized
+surname particle.
+}
+
+\strong{Normalized fields}
+
+For each scalar character field listed below, the corresponding
+\verb{_norm} column contains its normalized representation:
+\itemize{
+\item \code{first_norm}: normalized \code{first}.
+\item \code{last_norm}: normalized \code{last}, including recognized particles.
+\item \code{last_core_norm}: normalized \code{last_core}, excluding particles.
+\item \code{particle_norm}: normalized \code{particle}.
+\item \code{initials_norm}: normalized \code{initials}.
+\item \code{complete_initials_norm}: normalized \code{complete_initials}.
+\item \code{first_initials_explicit_norm}: normalized
+\code{first_initials_explicit}.
+\item \code{first_initials_derived_norm}: normalized
+\code{first_initials_derived}.
+\item \code{particle_initials_norm}: normalized \code{particle_initials}.
+}
+
+Normalization converts characters to ASCII, applies Unicode
+case folding, and standardizes punctuation, separators and
+whitespace. It is intended for comparison and matching rather
+than display. Missing values are preserved.
+
+The list-columns \code{first_names_norm}, \code{first_names_components_norm}
+and \code{compound_names_norm} contain normalized given-name
+components directly; they do not have additional \verb{_norm} columns.
 }
 \description{
 Parses bibliographic author names into given names, surname
@@ -95,11 +141,18 @@ given-first.
 
 \strong{Surname particles}
 
-Recognized particles are extracted from the beginning of
-the surname. They are returned separately from the surname
-core. In given-first names, a recognized particle following
-the initial given-name token can mark the beginning of the
-surname.
+Recognized surname particles are extracted separately and
+included in the complete surname representation.
+
+For example, \code{"Van der Berg"} is represented as:
+\itemize{
+\item \code{last = "Van der Berg"}
+\item \code{last_core = "Berg"}
+\item \code{particle = "Van der"}
+}
+
+In given-first names, a recognized particle following the
+initial given-name token can mark the beginning of the surname.
 
 Lowercase tokens are also considered potential particles.
 Consequently, some given names may be mistaken for particles.
@@ -114,16 +167,38 @@ applicable.
 
 \strong{Initials}
 
-Explicit initials are distinguished from initials derived
-from complete given names. Hyphenated given names may
-contribute more than one initial to \code{complete_initials}.
+The parser distinguishes initials explicitly present in the input
+from those derived from complete given names.
+
+\code{initials} contains one initial per given-name token.
+For hyphenated given names, it retains only the initial of the
+complete token. \code{complete_initials} instead includes one initial
+for each hyphen-separated component.
+
+For example, \code{"Jean-Pierre René"} produces:
+\itemize{
+\item \code{initials = "J R"}
+\item \code{complete_initials = "J P R"}
+\item \code{first_initials_derived = "J R"}
+}
+
+Explicit initials are returned separately in
+\code{first_initials_explicit}. Their original tokens are retained
+in \code{first_initials_explicit_tokens}.
 
 \strong{Normalization}
 
-Normalized fields are generated by converting characters
-to ASCII, changing case, and standardizing punctuation,
-separators and whitespace. They are intended for comparison
-and matching, not as replacements for the original values.
+Normalized columns are generated from their corresponding
+character columns by appending the \verb{_norm} suffix.
+
+Normalization converts text to ASCII, applies Unicode case
+folding, and standardizes punctuation, separators and whitespace.
+It is designed to provide consistent values for name comparison,
+without replacing the original parsed components.
+
+List-columns containing normalized given names or components
+are normalized element by element while preserving their
+nested structure.
 }
 \section{Parsing scenarios}{
 

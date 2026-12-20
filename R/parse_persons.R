@@ -207,7 +207,8 @@
 #' \describe{
 #'   \item{first}{Parsed given names, including initials when present.}
 #'   \item{particle}{Recognized surname particles.}
-#'   \item{last}{Surname core, excluding particles.}
+#'   \item{last}{Complete surname, including recognized particles.}
+#'   \item{last_core}{Surname core, excluding recognized particles.}
 #'   \item{suffix}{Standardized name suffix, when recognized.}
 #'   \item{parse_scenario}{Selected parsing strategy:
 #'     \code{"comma"}, \code{"given_first"},
@@ -264,13 +265,14 @@
   nodot <- gsub(".", "", tok[given], fixed = TRUE)
 
   list(
-    first = .collapse(nodot, nm[given], np),
-    particle = .collapse(tok[part], nm[part], np),
-    last = .collapse(tok[core], nm[core], np),
-    suffix = suffix,
-    parse_scenario = parse_scenario,
-    given_tokens = nodot,
-    given_groups = nm[given],
-    given_initials = given_initials
-  )
+  first = .collapse(nodot, nm[given], np),
+  last = .collapse(tok[!given], nm[!given], np),
+  last_core = .collapse(tok[core], nm[core], np),
+  particle = .collapse(tok[part], nm[part], np),
+  suffix = suffix,
+  parse_scenario = parse_scenario,
+  given_tokens = nodot,
+  given_groups = nm[given],
+  given_initials = given_initials
+)
 }
