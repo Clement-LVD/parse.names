@@ -1,3 +1,4 @@
+
 #' Normalize name components
 #'
 #' Normalize name components for comparison by transliterating accents,
@@ -7,7 +8,7 @@
 #' Missing values are preserved.
 #'
 #' @param x A character vector.
-#'
+#' @importFrom stringi stri_trans_general stri_trans_casefold
 #' @return A character vector of normalized components.
 #'
 #' @keywords internal
@@ -19,8 +20,8 @@
     return(out)
   }
 
-  z <- iconv(x[valid], from = "", to = "ASCII//TRANSLIT")
-  z <- tolower(z)
+  z <- stringi::stri_trans_general(x[valid], "Latin-ASCII")
+  z <- stringi::stri_trans_casefold(z)
 
   # Join apostrophe prefixes to the following name component.
   z <- gsub("([[:alpha:]])'\\s+", "\\1", z)
