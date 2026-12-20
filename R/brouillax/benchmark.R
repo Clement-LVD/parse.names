@@ -68,7 +68,7 @@ make_benchmark_data <- function(
 
 
 # benchmark complet
-library(parse.names)
+#library(parse.names)
 
 benchmark_resolver <- function(
   n,

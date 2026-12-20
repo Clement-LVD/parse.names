@@ -33,13 +33,16 @@
   complete[full] <- .initials_of(nodot[full])
 
   parts <- strsplit(nodot[full], "-", fixed = TRUE)
+  parts_norm <- lapply(parts, .normalize_name)
   compound <- lengths(parts) > 1L
 
   list(
     first_name = nodot[full][match(seq_len(np), grp[full])],
     first_names_norm = by_name(.normalize_name(nodot[full]), full),
     first_names_components = by_name(parts, full, list()),
+    first_names_components_norm = by_name(parts_norm, full, list()),
     compound_names = by_name(parts[compound], which(full)[compound], list()),
+    compound_names_norm = by_name(parts_norm[compound], which(full)[compound], list()),
     first_initials = .collapse(initials, grp, np),
     first_initials_explicit = .collapse(initials[ini], grp[ini], np),
     first_initials_explicit_tokens = by_name(nodot[ini], ini),

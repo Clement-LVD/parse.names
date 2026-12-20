@@ -14,7 +14,7 @@ A character vector of normalized components.
 }
 \description{
 Normalize name components for comparison by transliterating accents,
-converting to lowercase, and standardizing apostrophes, separators,
+applying Unicode case folding, and standardizing apostrophes, separators,
 punctuation, and whitespace.
 }
 \details{

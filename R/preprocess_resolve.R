@@ -60,10 +60,8 @@
   initial <- function(x) substr(x, 1L, 1L)
 
   # Given names: normalize each distinct part once; a part may give 0+ tokens.
-  given <- .flatten_groups_resolve(parsed$first_names_components)
-  raw <- unique(given$part)
-  norm <- .split_tokens_resolve(.normalize_name(raw))$value
-  norm <- norm[match(given$part, raw)]
+  given <- .flatten_groups_resolve(parsed$first_names_components_norm)
+  norm <- .split_tokens_resolve(given$part)$value
   part <- rep(seq_along(norm), lengths(norm))  # source part of each token
   token <- as.character(unlist(norm))
   owner <- given$owner[part]

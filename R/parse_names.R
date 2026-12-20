@@ -1,7 +1,8 @@
 # Output columns, in order (after `original`).
 .out_cols <- c(
   "first", "last", "particle", "suffix", "parse_scenario",
-  "first_name", "first_names_norm", "first_names_components","compound_names", "compound_names_norm",
+  "first_name", "first_names_norm", "first_names_components", "first_names_components_norm",
+  "compound_names", "compound_names_norm",
    "first_initials", "complete_initials",
   "first_initials_explicit","first_initials_explicit_tokens", "first_initials_derived",
   "first_initials_explicit_norm", "first_initials_derived_norm",
@@ -218,7 +219,6 @@ parse_names <- function(x, surname_first = "auto", particles = .particles) {
   )
   res$particle_initials <- .initials_of(gsub("'", "", res$particle, fixed = TRUE))
   res[names(.norm_map)] <- lapply(res[.norm_map], .normalize_name)
-  res$compound_names_norm <- lapply(res$compound_names, lapply, .normalize_name)
 
   # Complete normalized surname: particle + core when both are present.
   pn <- res$particle_norm
