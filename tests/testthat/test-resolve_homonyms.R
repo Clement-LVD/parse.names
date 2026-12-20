@@ -1,3 +1,127 @@
+test_that("resolve_homonyms validates its input and arguments", {
+  x <- data.frame(
+    author_name = "John Smith",
+    year = 2020,
+    orcid = "0000-0001"
+  )
+
+  # Input must be a data frame with unique column names.
+  expect_error(resolve_homonyms("John Smith"), "data frame")
+
+  duplicated_names <- data.frame(
+    a = 1,
+    b = 2,
+    check.names = FALSE
+  )
+  names(duplicated_names) <- c("author_name", "author_name")
+
+  expect_error(resolve_homonyms(duplicated_names), "data frame")
+
+  # Column arguments must identify existing columns.
+  expect_error(
+    resolve_homonyms(x, name_col = "unknown"),
+    "name_col"
+  )
+  expect_error(
+    resolve_homonyms(x, name_col = c("author_name", "year")),
+    "name_col"
+  )
+  expect_error(
+    resolve_homonyms(x, year_col = "unknown"),
+    "year_col"
+  )
+  expect_error(
+    resolve_homonyms(x, proof_of_identity_cols = "unknown"),
+    "proof_of_identity_cols"
+  )
+
+  # Logical arguments must be TRUE or FALSE.
+  expect_error(resolve_homonyms(x, progress = 1), "Logical arguments")
+  expect_error(
+    resolve_homonyms(x, assign_ambiguous_to_largest = NA),
+    "Logical arguments"
+  )
+  expect_error(
+    resolve_homonyms(x, one_letter_particle_prefix = "TRUE"),
+    "Logical arguments"
+  )
+  expect_error(
+    resolve_homonyms(x, resolve_reversed_names = NULL),
+    "Logical arguments"
+  )
+
+  # Existing output columns must not be overwritten.
+  for (nm in c(
+    "clean_name",
+    "author_name_group",
+    "author_id",
+    "author_name_order_candidate",
+    "author_name_resolved"
+  )) {
+    y <- x
+    y[[nm]] <- 1
+
+    expect_error(
+      resolve_homonyms(y),
+      "Output columns already exist"
+    )
+  }
+})
+
+test_that("resolve_homonyms handles empty input", {
+  x <- data.frame(
+    author_name = character(),
+    year = numeric()
+  )
+
+  out <- resolve_homonyms(x, year_col = "year")
+
+  expect_equal(nrow(out), 0L)
+expect_true(all(c(
+  "clean_name",
+  "author_name_resolved",
+  "author_id",
+  "author_name_group",
+  "author_name_order_candidate"
+) %in% names(out)))
+})
+
+test_that("resolve_homonyms reports progress when requested", {
+  x <- data.frame(
+    author_name = c(
+      "John Smith",
+      "Jane Doe"
+    )
+  )
+
+  messages <- capture.output(
+    out <- resolve_homonyms(x, progress = TRUE)
+  )
+
+  expect_true(any(grepl(
+    "Parsing and deduplicating name forms",
+    messages,
+    fixed = TRUE
+  )))
+  expect_true(any(grepl(
+    "Preprocess name forms",
+    messages,
+    fixed = TRUE
+  )))
+  expect_true(any(grepl(
+    "Resolving surname blocks",
+    messages,
+    fixed = TRUE
+  )))
+  expect_true(any(grepl(
+    "Name resolution complete",
+    messages,
+    fixed = TRUE
+  )))
+
+  expect_equal(nrow(out), 2L)
+})
+#test results :
 test_that("initial inclusion is order-independent", {
   x <- data.frame(
     author_name = c("Smith, J. P.", "Smith, P. J.", "Smith, J."),
@@ -256,4 +380,37 @@ test_that("known suffixes are removed before name comparison", {
     out$author_name_group[1L],
     out$author_name_group[2L]
   )
+})
+
+# resolving the most recent alias
+
+test_that("the most recent valid name is selected as representative", {
+  x <- data.frame(
+    author_name = c(
+      "John Smith",
+      "J. Smith",
+      "John Smith"
+    ),
+    year = c(2020, 2022, 2021)
+  )
+
+  out <- resolve_homonyms(x, year_col = "year")
+
+  expect_length(unique(out$author_name_group), 1L)
+  expect_true(all(out$author_name_resolved == "J. Smith"))
+})
+
+test_that("missing years do not prevent representative name selection", {
+  x <- data.frame(
+    author_name = c(
+      "John Smith",
+      "J. Smith",
+      "John Smith"
+    ),
+    year = c(2020, NA, 2022)
+  )
+
+  out <- resolve_homonyms(x, year_col = "year")
+
+  expect_true(all(out$author_name_resolved == "John Smith"))
 })
