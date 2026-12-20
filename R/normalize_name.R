@@ -13,15 +13,9 @@
 #'
 #' @keywords internal
 .normalize_name <- function(x) {
-  valid <- !is.na(x)
-  out <- rep(NA_character_, length(x))
-
-  if (!any(valid)) {
-    return(out)
-  }
-
-  z <- stringi::stri_trans_general(x[valid], "Latin-ASCII")
-  z <- stringi::stri_trans_casefold(z)
+  # ICU builds a transliterator per call: transliterate each distinct value once.
+  u <- unique(x[!is.na(x)])
+  z <- stringi::stri_trans_casefold(stringi::stri_trans_general(u, "Latin-ASCII"))
 
   # Join apostrophe prefixes to the following name component.
   z <- gsub("([[:alpha:]])'\\s+", "\\1", z)
@@ -31,6 +25,5 @@
   z <- gsub("[^[:alnum:]]+", " ", z)
   z <- trimws(gsub("[[:space:]]+", " ", z))
 
-  out[valid] <- z
-  out
+  z[match(x, u)]
 }

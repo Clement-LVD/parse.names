@@ -33,7 +33,8 @@
   complete[full] <- .initials_of(nodot[full])
 
   parts <- strsplit(nodot[full], "-", fixed = TRUE)
-  parts_norm <- lapply(parts, .normalize_name)
+  parts_norm <- .split_owner_resolve(.normalize_name(unlist(parts)),
+                                     rep(seq_along(parts), lengths(parts)), length(parts))
   compound <- lengths(parts) > 1L
 
   list(

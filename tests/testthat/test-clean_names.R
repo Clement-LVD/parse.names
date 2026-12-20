@@ -258,3 +258,11 @@ test_that("typographic apostrophes are normalized", {
     )
   )
 })
+
+test_that("strings that are not valid UTF-8 are read as Latin-1", {
+  bytes <- rawToChar(as.raw(c(0x4a, 0x6f, 0x73, 0xe9, 0x20, 0x44)))   # "Jos\xe9 D" in Latin-1
+
+  expect_identical(clean_names(bytes), "Jos\u00e9 D")
+  expect_identical(parse_names(bytes)$last, "Jos\u00e9")
+  expect_identical(clean_names(c(a = bytes, b = NA)), c(a = "Jos\u00e9 D", b = NA_character_))
+})

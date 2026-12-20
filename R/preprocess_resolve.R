@@ -127,27 +127,6 @@
   c(list(id = id), lapply(f, `[`, first))
 }
 
-# Flag simple "John Wang" / "Wang John" inversions; they are never merged.
-.order_candidates_resolve <- function(f) {
-  ok <- f$single & lengths(f$full) == 1L & lengths(f$derived) == 1L &
-    !lengths(f$explicit) & !lengths(f$particles) & is.na(f$suffix) &
-    !is.na(f$last_core) & !grepl("[[:space:]]", f$last_core)
-
-  ids <- which(ok)
-  out <- logical(length(ok))
-
-  if (length(ids) < 2L) return(out)
-
-  first <- vapply(f$full[ids], `[`, "", 1L)
-  key <- paste(first, f$last_core[ids], sep = "\034")
-  reverse <- paste(f$last_core[ids], first, sep = "\034")
-
-  out[ids] <- reverse %in% key &
-    (reverse != key | key %in% key[duplicated(key)])
-
-  out
-}
-
 
 # Surname blocking key; "O'Hara" also absorbs "Ohara" when unambiguous.
 .surname_keys_resolve <- function(f, use_prefix) {

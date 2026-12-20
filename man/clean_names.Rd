@@ -40,7 +40,8 @@ and colons is removed.
 }
 
 Unbalanced parentheses are preserved. Other punctuation,
-capitalization and accents are left unchanged.
+capitalization and accents are left unchanged. Strings that are not valid
+UTF-8 are read as Latin-1.
 }
 \examples{
 names <- c(

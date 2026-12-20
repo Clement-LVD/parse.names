@@ -446,3 +446,27 @@ test_that("surname-first detection accepts lowercase initials", {
     rep("Smith", 4L)
   )
 })
+test_that("malformed names never fail and keep one row per input", {
+  weird <- c(NA, "", " ", ",", ",,,", "(", "()", ")(", "'", "O'", "-", "- -", ".", "..",
+             "Jean-", "-Jean", "Dupont,", ",Dupont", "Jr", "III", "de", "van der",
+             "1234", "\\", "[", "$", "\U0001F600", "\u5f20\u4f1f", "Smith\t\nJohn",
+             strrep("Abcdef ", 500))
+
+  for (mode in c("auto", "always", "never")) {
+    out <- parse_names(weird, surname_first = mode)
+    expect_identical(nrow(out), length(weird))
+    expect_identical(out$original, weird)
+  }
+  expect_identical(nrow(parse_names(character())), 0L)
+  expect_true(all(is.na(parse_names(c(NA, "", " "))$last)))
+})
+
+test_that("normalized columns are transliterated once per distinct value", {
+  x <- rep(c("\u00c9lo\u00efse \u0141ukasz", "Zo\u00eb M\u00fcller"), 3)
+  out <- parse_names(x)
+
+  expect_identical(out$first_norm, rep(c("eloise", "zoe"), 3))
+  expect_identical(out$last_norm, rep(c("lukasz", "muller"), 3))
+  expect_identical(.normalize_name(c(NA, "\u00c9", "\u00c9", "")), c(NA, "e", "e", ""))
+  expect_identical(.normalize_name(character()), character())
+})

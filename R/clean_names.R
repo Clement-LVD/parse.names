@@ -30,7 +30,8 @@
 #'   and colons is removed.
 #'
 #' Unbalanced parentheses are preserved. Other punctuation,
-#' capitalization and accents are left unchanged.
+#' capitalization and accents are left unchanged. Strings that are not valid
+#' UTF-8 are read as Latin-1.
 #'
 #' @seealso [parse_names()] for parsing cleaned names into name
 #'   components.
@@ -53,8 +54,12 @@ clean_names <- function(x) {
     stop("`x` must be a character vector.", call. = FALSE)
   }
   # gsub() and trimws() pass NA through; out[] <- keeps names.
+  bad <- !is.na(x) & !validUTF8(x)
+  z <- x
+  z[bad] <- iconv(x[bad], "latin1", "UTF-8")  # invalid bytes are read as Latin-1
+  z <- enc2utf8(z)
   regexx <- "[\u00A0\u1680\u2000-\u200A\u202F\u205F\u3000]"
-  z <- gsub(regexx, " ", x, perl = TRUE)
+  z <- gsub(regexx, " ", z, perl = TRUE)
   z <- gsub("[\u2010-\u2015]", "-", z, perl = TRUE)
   z <- gsub("[\u2018-\u201B\u02BC\uFF07]", "'", z, perl = TRUE)
   z <- gsub("([[:alpha:]])'\\s+", "\\1", z, perl = TRUE) # suppress space before a strophe (e.g., O' Connor => O'Connor)

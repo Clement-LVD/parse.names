@@ -154,10 +154,10 @@
     d1 <- derived[a, , drop = FALSE]
     d2 <- derived[b, , drop = FALSE]
     common <- function(u, v) .rowSums(pmin.int(u, v), length(p), length(voc))
-    nx <- rowSums(x)
-    ny <- rowSums(y)
-    n1 <- rowSums(d1)
-    n2 <- rowSums(d2)
+    nx <- .rowSums(x, length(p), length(voc))
+    ny <- .rowSums(y, length(p), length(voc))
+    n1 <- .rowSums(d1, length(p), length(voc))
+    n2 <- .rowSums(d2, length(p), length(voc))
     s1 <- .verdict_resolve(common(d1, y), n1, ny)
     s2 <- .verdict_resolve(common(x, d2), nx, n2)
     s3 <- .verdict_resolve(common(x, y), nx, ny)
