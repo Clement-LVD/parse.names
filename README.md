@@ -327,13 +327,8 @@ resolve_homonyms(
 
 ### Identity-based resolution
 
-The resolver can also use external identifiers to merge name groups.
-
-By default, `proof_of_identity_cols` includes:
-
-``` r
-c("author_openalex_id", "author_orcid")
-```
+The resolver can also use external identifiers to merge name groups, by
+indicating column name(s) with the `proof_of_identity_cols` parameter.
 
 Groups sharing the same non-missing identifier can therefore be merged
 even when their name forms are substantially different.
@@ -342,7 +337,7 @@ even when their name forms are substantially different.
 x <- data.frame(
   author_name = c(
     "John Smith",
-    "J. Smith"
+    "Corgy Research Center"
   ),
   author_orcid = c(
     "0000-0002-1825-0097",
@@ -350,14 +345,66 @@ x <- data.frame(
   )
 )
 
-resolve_homonyms(x)
-#>   author_name        author_orcid author_name_order_candidate author_name_group
-#> 1  John Smith 0000-0002-1825-0097                       FALSE                 1
-#> 2    J. Smith 0000-0002-1825-0097                       FALSE                 1
-#>   author_id author_name_resolved
-#> 1         1           John Smith
-#> 2         1           John Smith
+resolve_homonyms(x, proof_of_identity_cols = "author_orcid")
+#>             author_name        author_orcid author_name_order_candidate
+#> 1            John Smith 0000-0002-1825-0097                       FALSE
+#> 2 Corgy Research Center 0000-0002-1825-0097                       FALSE
+#>   author_name_group author_id  author_name_resolved
+#> 1                 2         2            John Smith
+#> 2                 1         2 Corgy Research Center
 ```
+
+In the example above, the `author_id` is harmonised because the
+`author_orcid` is identical, whereas the group initially formed using
+only the name was different (i.e. `author_name_group` column).
+
+**Chaining between identifiers and transitivity.**
+
+``` r
+
+x <- data.frame(
+  author_name = c(
+    "John Smith",
+    "Corgy Research Center",
+    "CRSSmith"
+  ),
+  author_orcid = c(
+    "0000-0002-1825-0097",
+    "0000-0002-1825-0097",
+    NA
+  ),
+  author_openalex_id = c(
+    NA,
+    "A5012345678",
+    "A5012345678"
+  )
+)
+
+out <- resolve_homonyms(
+  x,
+  proof_of_identity_cols = c(
+    "author_orcid",
+    "author_openalex_id"
+  )
+)
+
+out[, c(
+  "author_name",
+  "author_name_group",
+  "author_id"
+)]
+#>             author_name author_name_group author_id
+#> 1            John Smith                 3         3
+#> 2 Corgy Research Center                 1         3
+#> 3              CRSSmith                 2         3
+```
+
+In this example, the first and second records share an ORCID, while the
+second and third records share an OpenAlex ID. The resolver therefore
+merges all three name groups through transitive identity matching, even
+though no identifier is shared directly by the first and third records.
+Their author_name_group values remain distinct, while their final
+author_id is harmonized.
 
 ### Matching principles and limitations
 
